@@ -1,9 +1,9 @@
-# ☕ PLAN B // DOSSIER INTEGRAL DO PROJETO & PLANO DE NEGÓCIO EXECUTIVO
+# PLAN B // DOSSIER INTEGRAL DO PROJETO & PLANO DE NEGÓCIO EXECUTIVO
 > **Master Document do Cybercafé & Hacker Lounge:** Conceito & Manifesto, Arquitetura de Espaços, Especificações Técnicas de Workstations, Identidade Visual & Branding, Carta & Menus Gastronómicos, Linha de Merchandising, Estudo Imobiliário & Localizações, Orçamento Detalhado (CapEx & OpEx), Modelo Financeiro, Academia & Bastidores, Telecomunicações e Desafio Criptográfico (CTF).
 
 ---
 
-## 📑 Índice Temático
+## Índice Temático
 1. [Tema 1: Conceito, Filosofia & Pilares Fundamentais](#tema-1-conceito-filosofia--pilares-fundamentais)
 2. [Tema 2: Arquitetura & Distribuição de Espaços (Piso Principal & Bastidores)](#tema-2-arquitetura--distribuição-de-espaços-piso-principal--bastidores)
 3. [Tema 3: Estações de Trabalho, Hacker Rigs & Infraestrutura Maker](#tema-3-estações-de-trabalho-hacker-rigs--infraestrutura-maker)
