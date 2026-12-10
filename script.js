@@ -435,6 +435,7 @@ function initTerminal() {
   - <span class="highlight-cmd">locations</span> : Levantamento de espaços para aluguer (Covilhã, Porto, Lisboa)<br>
   - <span class="highlight-cmd">budget</span>    : Orçamento de investimento inicial (CapEx & OpEx)<br>
   - <span class="highlight-cmd">menu</span>      : Listagem rápida dos destaques da cafetaria<br>
+  - <span class="highlight-cmd">events</span>    : Próximos eventos e parcerias (Lab de Jogos &amp; SinsLab)<br>
   - <span class="highlight-cmd">wifi</span>      : Informações de rede e cabeçalho HTTP capturado<br>
   - <span class="highlight-cmd">ctf</span>       : Regras e pistas do Desafio da Flag dos Bastidores<br>
   - <span class="highlight-cmd">flag &lt;code&gt;</span>: Validação da flag para 50% de desconto e credencial<br>
@@ -457,7 +458,7 @@ function initTerminal() {
             return `=== ARQUITETURA & VISUAL DOS ESPAÇOS PLAN B ===<br>
 [01] <strong>BALCÃO DE CAFÉ & PASTELARIA</strong>: Nogueira maciça, latão, La Marzocco Linea PB e vitrine doce.<br>
 [02] <strong>HACKER WORKSTATIONS</strong>: Monitores 4K foscos, teclados mecânicos compactos e tomadas USB-C PD 100W.<br>
-[03] <strong>LO-FI VINYL LOUNGE</strong>: Poltronas em couro conhaque, gira-discos Pro-Ject, fones Sennheiser e ecrã CRT âmbar.<br>
+[03] <strong>LO-FI VINYL &amp; READING LOUNGE</strong>: Poltronas em couro conhaque, biblioteca de mangá e literatura policial, gira-discos Pro-Ject, fones Sennheiser e ecrã CRT âmbar.<br>
 [04] <strong>BASTIDORES (BUNKER)</strong>: Estilo industrial & street, betão cru, War Room Red Team, bancada maker e racks de servidores.`;
         },
         visual: () => commandRegistry.spaces(),
@@ -533,6 +534,16 @@ Harmonização ideal: Cold brew de 18 horas ou Chemex.`;
 &bull; Pão de Ló Artesanal: € 4.20 | Mil-Folhas de Café: € 4.80<br>
 &bull; Tosta Sourdough &amp; Avocado: € 6.50 | Biscoitos ASCII: € 2.50`;
         },
+        events: () => {
+            return `=== EVENTOS & PARCERIAS DA COMUNIDADE PLAN B ===<br>
+[01] <strong>INDIE GAME JAM 48H (Plan B &times; Lab de Jogos)</strong><br>
+     Maratona trimestral de criação de jogos com mentoria do Lab de Jogos, café de especialidade e Pão de Ló.<br>
+[02] <strong>HACKATHON DE SEGURANÇA (Plan B &times; SinsLab)</strong><br>
+     Desafio CTF &amp; segurança ofensiva/defensiva em VLAN isolada em parceria oficial com o SinsLab.<br>
+[03] <strong>SERÕES DE MANGÁ, POLICIAS &amp; LO-FI</strong><br>
+     Clube quinzenal de leitura no Reading Lounge com acervo dedicado de mangá e romances policiais.`;
+        },
+        eventos: () => commandRegistry.events(),
         wifi: () => {
             return `[NET_CONFIG]<br>
 SSID: <strong>PLAN_B_GUEST_5GHZ</strong> (10 Gbps Fibra UBI)<br>

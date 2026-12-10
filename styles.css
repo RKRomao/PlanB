@@ -929,6 +929,124 @@ input[type="range"] {
     color: var(--text-muted);
 }
 
+/* ==========================================================================
+   EVENTOS & PARCERIAS DA COMUNIDADE
+   ========================================================================== */
+.events-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+}
+
+.event-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-brown-dim);
+    border-top: 2px solid var(--amber-glow);
+    padding: 1.25rem;
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column;
+    transition: var(--transition-fast);
+}
+
+.event-card:hover {
+    border-color: var(--amber-glow);
+    background-color: var(--bg-card-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
+}
+
+.event-header {
+    border-bottom: 1px solid var(--border-brown-dim);
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.event-top-badges {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+}
+
+.event-badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    color: var(--amber-bright);
+    background: var(--border-brown-dim);
+    padding: 0.15rem 0.45rem;
+    border-radius: 2px;
+    font-weight: 600;
+}
+
+.event-badge-sec {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.event-partner-tag {
+    font-size: 0.68rem;
+    color: #6ee7b7;
+    background: rgba(92, 219, 149, 0.12);
+    border: 1px solid rgba(92, 219, 149, 0.3);
+    padding: 0.15rem 0.45rem;
+    border-radius: 2px;
+    font-weight: 600;
+}
+
+.event-partner-sec {
+    color: var(--amber-bright);
+    background: rgba(224, 139, 62, 0.14);
+    border-color: rgba(224, 139, 62, 0.35);
+}
+
+.event-header h4 {
+    font-size: 1.05rem;
+    color: var(--crema-foam);
+    line-height: 1.35;
+}
+
+.event-desc {
+    font-size: 0.8rem;
+    color: var(--crema-muted);
+    line-height: 1.55;
+    margin-bottom: 1rem;
+}
+
+.event-meta-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-bottom: 1.15rem;
+    font-size: 0.78rem;
+}
+
+.event-meta-row {
+    display: flex;
+    flex-direction: column;
+}
+
+.event-meta-row .k {
+    color: var(--amber-glow);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.event-meta-row .v {
+    color: var(--crema-muted);
+}
+
+.event-footer {
+    margin-top: auto;
+    border-top: 1px dashed var(--border-brown-dim);
+    padding-top: 0.65rem;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
 .rig-footer strong {
     color: var(--amber-bright);
 }
@@ -3001,7 +3119,8 @@ body.bastidores-page .bunker-hero-ascii .scramble-c[data-state="clean"] {
         grid-template-columns: 1fr;
     }
 
-    .rigs-showcase {
+    .rigs-showcase,
+    .events-grid {
         grid-template-columns: 1fr;
     }
 

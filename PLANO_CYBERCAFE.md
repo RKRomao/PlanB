@@ -123,7 +123,7 @@ flowchart LR
 | Zona | Designação | Especificação Técnica | Política de Acesso e Preço |
 | :--- | :--- | :--- | :--- |
 | **ZONA 01** | **Estações Hacker "Root Access"** | Monitores Dell UltraSharp 4K 32" Antirreflexo em braço a gás; Teclados mecânicos custom com switches Boba U4T/Gateron Oil Kings; Ratos Logitech MX Master 3S; Dock Thunderbolt 4 / USB-C 100W PD; Ethernet Gigabit RJ-45 com VLAN isolada; Cadeiras ergonómicas certificadas Herman Miller / Sihoo Doro S300. | **€ 1.50/h** (ou **Gratuito** com qualquer consumo na cafetaria). |
-| **ZONA 02** | **Lo-Fi Vinyl & Reading Lounge** | Poltronas vintage em pele conhaque e mesas baixas de nogueira maciça; Auscultadores abertos de estúdio Sennheiser HD 600 em cada posto; Gira-discos Pro-Ject Debut Carbon; Biblioteca de zines de computação, manuais UNIX retro e ficção cyberpunk; Iluminação âmbar 2200K de intensidade regulável; Tomadas Schuko e portas GaN embutidas. | **Acesso Livre** a todos os clientes do cybercafé. |
+| **ZONA 02** | **Lo-Fi Vinyl & Reading Lounge** | Poltronas vintage em pele conhaque e mesas baixas de nogueira maciça; Auscultadores abertos de estúdio Sennheiser HD 600 em cada posto; Gira-discos Pro-Ject Debut Carbon; Biblioteca curada de **Mangá** (seinen, sci-fi & mistério) e **Literatura Policial & Noir**; Iluminação âmbar 2200K de intensidade regulável; Tomadas Schuko e portas GaN embutidas. | **Acesso Livre** a todos os clientes do cybercafé. |
 | **ZONA 03** | **Maker & Hardware Bench** | Estações de soldar digitais Pinecil / TS101 e multímetros de bancada; Kits de prototipagem rápida ESP32, Raspberry Pi 5, Flipper Zero labs e breadboards; Extratores de fumo individuais com filtro de carvão ativado; Bancada com ferramentas de precisão iFixit e osciloscópios. | **€ 2.00/h** (materiais básicos de soldadura incluídos). |
 
 ---
@@ -379,7 +379,7 @@ pie title Composição do CapEx Total Porto/Lisboa (€ 137.330)
 | Mesas Baixas com Carregadores | 6x Mesas baixas em nogueira maciça com portas USB-C embutidas | € 1.500 |
 | Bancadas Hacker (Long Desks) | 3x Bancadas compridas (4 postos cada) em nogueira e calha magnética | € 3.600 |
 | Cadeiras Ergonómicas | 12x Cadeiras com apoio lombar dinâmico (Sihoo Doro S300 / Steelcase) | € 3.840 |
-| Estantes Industriais | 2x Estantes modulares em aço preto fosco e prateleiras de madeira | € 850 |
+| Estantes Industriais | 2x Estantes modulares em aço preto fosco para biblioteca de mangá e literatura policial | € 850 |
 | Iluminação Âmbar Vintage | 14 pendentes de vidro âmbar com lâmpadas Edison e 8 de mesa | € 1.250 |
 | Plantas & Jardineiras | Pothos, Monstera e Ficus com autorrega para purificação interior | € 600 |
 
@@ -457,10 +457,15 @@ flowchart TD
 
 ---
 
-## Tema 10: Academia Hacker, Formações Especializadas & Especificações do Bunker
+## Tema 10: Academia Hacker, Eventos em Parceria & Especificações do Bunker
 
 ```mermaid
 flowchart TD
+    subgraph Eventos["Eventos da Comunidade & Parcerias"]
+        E1["Plan B x Lab de Jogos<br/>Indie Game Jam 48h (Trimestral)"]
+        E2["Plan B x SinsLab<br/>Hackathon de Segurança & CTF (Semestral)"]
+        E3["Clube de Leitura Noir & Mangá<br/>Serões quinzenais no Reading Lounge"]
+    end
     subgraph Formacoes["Academia dos Bastidores (100% Prática)"]
         M1["[MOD_01] Engenharia Reversa com Ghidra (8h)<br/>ELF/PE, assembly x86_64, buffer overflow"]
         M2["[MOD_02] Hardware Hacking & Soldadura SMD (6h)<br/>UART, firmware dumping CH341A, kit incluído"]
@@ -477,6 +482,14 @@ flowchart TD
         B6["Espresso Privado Flair 58 (Alavanca manual 9 bar)"]
     end
 ```
+
+### Eventos & Parcerias Estratégicas da Comunidade
+
+| Evento | Parceiro Oficial | Periodicidade | Formato & Dinâmica |
+| :--- | :--- | :---: | :--- |
+| **Indie Game Jam 48h** | **Lab de Jogos** | Trimestral | Maratona criativa de fim de semana (game design, pixel art, shaders, áudio lo-fi, Godot/Unity/Unreal) com mentoria do Lab de Jogos e showcase final. |
+| **Hackathon de Segurança & CTF** | **SinsLab** | Semestral | Competição prática Red & Blue Team, auditoria web, engenharia reversa e resposta a incidentes em VLAN isolada, em parceria oficial com o SinsLab. |
+| **Serões de Mangá, Policiais & Lo-Fi** | Comunidade Plan B | Quinzenal | Encontros noturnos no Reading Lounge com acervo dedicado de mangá e literatura policial, leitura silenciosa e tertúlia com vinil analógico. |
 
 ### Módulos Oficiais da Academia Prática dos Fundadores
 
@@ -557,6 +570,7 @@ flowchart LR
 | `milfolhas` | Ficha do Mil-Folhas artesanal de café arábica e massa folhada estaladiça (€ 2.20). |
 | `locations` | Tabela formatada em texto com os 8 espaços mapeados (Covilhã, Porto e Lisboa). |
 | `budget` | Sumário financeiro consolidado dos 5 lotes de CapEx (€ 137.330 Porto / € 58.400 Covilhã). |
+| `events` / `eventos` | Mostra os eventos da comunidade (Game Jam com o Lab de Jogos, Hackathon com o SinsLab e Clube de Leitura). |
 | `merch` | Lista dos produtos oficiais de vestuário, canecas artesanais e periféricos. |
 | `wifi` | Exibe as credenciais de rede, parâmetros de encriptação e o token encriptado do captive portal. |
 | `ctf <FLAG>` | Submete a flag encontrada no puzzle criptográfico para verificação instantânea. |
@@ -617,7 +631,7 @@ flowchart TD
 | :--- | :--- | :--- |
 | `assets/espaco_cafe_bar.jpg` | Piso 1 | Balcão em nogueira e latão com máquina La Marzocco e iluminação âmbar 2200K. |
 | `assets/espaco_workstations.jpg` | Piso 1 | Estações hacker com monitores 4K foscos, teclados Keychron Q e iluminação focada. |
-| `assets/espaco_lofi_lounge.jpg` | Piso 1 | Canto de leitura com sofás de couro conhaque, gira-discos e fones abertos. |
+| `assets/espaco_lofi_lounge.jpg` | Piso 1 | Canto de leitura (mangá e literatura policial) com sofás de couro conhaque, gira-discos e fones abertos. |
 | `assets/ambiente_cybercafe.jpg` | Piso 1 | Panorâmica da atmosfera lo-fi, paredes em tons escuros e isolamento acústico. |
 | `assets/bastidores_war_room.jpg` | Bastidores | Bunker com betão aparente, calhas suspensas, ThinkPads e dashboards de CTF. |
 | `assets/bastidores_hardware_lab.jpg` | Bastidores | Bancada de eletrónica com osciloscópio Rigol, microscópio SMD e ferros de precisão. |
