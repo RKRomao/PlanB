@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLAN B // Editor Privado &amp; Gerador de Documentação</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;0,700;0,800;1,400&family=VT323&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=202612131100">
+    <style>
+        body.editor-body {
+            background-color: var(--bg-black);
+            color: var(--crema-foam);
+            min-height: 100vh;
+            font-family: var(--font-mono);
+        }
+
+        /* LOGIN GATE */
+        .editor-auth-gate {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background: radial-gradient(circle at top, rgba(224, 139, 62, 0.12), transparent 60%);
+        }
+
+        .auth-box {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-brown-accent);
+            border-top: 3px solid var(--amber-glow);
+            border-radius: 4px;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+        }
+
+        .auth-tag {
+            font-size: 0.72rem;
+            color: var(--amber-bright);
+            letter-spacing: 1px;
+            margin-bottom: 0.4rem;
+        }
+
+        .auth-box h1 {
+            font-size: 1.35rem;
+            color: var(--crema-foam);
+            margin-bottom: 0.6rem;
+        }
+
+        .auth-sub {
+            font-size: 0.78rem;
+            color: var(--crema-muted);
+            line-height: 1.5;
+            margin-bottom: 1.4rem;
+        }
+
+        .auth-input-wrap {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .ed-input,
+        .ed-select,
+        .ed-textarea {
+            width: 100%;
+            background: #0a0604;
+            border: 1px solid var(--border-brown-dim);
+            color: var(--crema-foam);
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            padding: 0.55rem 0.75rem;
+            border-radius: 3px;
+            transition: border-color 0.18s ease;
+        }
+
+        .ed-input:focus,
+        .ed-select:focus,
+        .ed-textarea:focus {
+            outline: none;
+            border-color: var(--amber-glow);
+        }
+
+        .ed-textarea {
+            min-height: 72px;
+            resize: vertical;
+            line-height: 1.45;
+        }
+
+        .ed-btn {
+            background: var(--amber-glow);
+            color: #080605;
+            border: 1px solid var(--amber-glow);
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0.55rem 0.95rem;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            text-decoration: none;
+        }
+
+        .ed-btn:hover {
+            background: var(--amber-bright);
+            box-shadow: var(--shadow-amber);
+        }
+
+        .ed-btn-outline {
+            background: transparent;
+            color: var(--crema-foam);
+            border: 1px solid var(--border-brown-accent);
+        }
+
+        .ed-btn-outline:hover {
+            background: rgba(224, 139, 62, 0.14);
+            color: var(--amber-bright);
+            box-shadow: none;
+        }
+
+        .ed-btn-danger {
+            background: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+
+        .ed-btn-danger:hover {
+            background: #ef4444;
+            color: #000;
+            box-shadow: none;
+        }
+
+        .ed-btn-green {
+            background: rgba(92, 219, 149, 0.16);
+            color: #6ee7b7;
+            border: 1px solid rgba(92, 219, 149, 0.45);
+        }
+
+        .ed-btn-green:hover {
+            background: #5cdb95;
+            color: #080605;
+            box-shadow: none;
+        }
+
+        .ed-btn-sm {
+            padding: 0.32rem 0.6rem;
+            font-size: 0.72rem;
+        }
+
+        .auth-error {
+            color: #f87171;
+            font-size: 0.78rem;
+            min-height: 1.2rem;
+            margin-top: 0.5rem;
+        }
+
+        /* WORKSPACE SHELL */
+        .editor-shell {
+            display: none;
+            min-height: 100vh;
+            flex-direction: column;
+        }
+
+        .editor-shell.unlocked {
+            display: flex;
+        }
+
+        .editor-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(14, 9, 6, 0.96);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border-brown-accent);
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .editor-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .editor-brand strong {
+            color: var(--amber-bright);
+            font-size: 0.98rem;
+        }
+
+        .editor-status-pill {
+            font-size: 0.7rem;
+            padding: 0.2rem 0.55rem;
+            border-radius: 2px;
+            background: rgba(92, 219, 149, 0.12);
+            border: 1px solid rgba(92, 219, 149, 0.35);
+            color: #6ee7b7;
+        }
+
+        .editor-status-pill.dirty {
+            background: rgba(224, 139, 62, 0.16);
+            border-color: rgba(224, 139, 62, 0.5);
+            color: var(--amber-bright);
+        }
+
+        .editor-actions-bar {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .editor-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            flex: 1;
+            min-height: calc(100vh - 60px);
+        }
+
+        .editor-sidebar {
+            background: #0d0805;
+            border-right: 1px solid var(--border-brown-dim);
+            padding: 1rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .sidebar-group-title {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            padding: 0.6rem 0.65rem 0.25rem;
+            letter-spacing: 0.8px;
+        }
+
+        .nav-tab-item {
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--crema-muted);
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            padding: 0.55rem 0.7rem;
+            border-radius: 3px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.15s ease;
+        }
+
+        .nav-tab-item:hover {
+            background: rgba(224, 139, 62, 0.08);
+            color: var(--crema-foam);
+        }
+
+        .nav-tab-item.active {
+            background: rgba(224, 139, 62, 0.16);
+            border-color: rgba(224, 139, 62, 0.45);
+            color: var(--amber-bright);
+            font-weight: 700;
+        }
+
+        .nav-count {
+            font-size: 0.68rem;
+            background: rgba(255, 255, 255, 0.07);
+            padding: 0.08rem 0.4rem;
+            border-radius: 2px;
+        }
+
+        .editor-main {
+            padding: 1.5rem 2rem 3rem;
+            max-width: 1120px;
+            width: 100%;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 1rem;
+            border-bottom: 1px dashed var(--border-brown-accent);
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .panel-header h2 {
+            color: var(--amber-bright);
+            font-size: 1.35rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .panel-header p {
+            font-size: 0.8rem;
+            color: var(--crema-muted);
+        }
+
+        .ed-card-block {
+            background: var(--bg-card);
+            border: 1px solid var(--border-brown-dim);
+            border-radius: 4px;
+            padding: 1.2rem;
+            margin-bottom: 1.1rem;
+        }
+
+        .ed-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding-bottom: 0.7rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .ed-card-title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+        }
+
+        .ed-mini-thumb {
+            width: 44px;
+            height: 44px;
+            object-fit: cover;
+            border-radius: 3px;
+            border: 1px solid var(--border-brown-accent);
+            background: #050302;
+        }
+
+        .ed-card-title-row strong {
+            color: var(--crema-foam);
+            font-size: 0.92rem;
+        }
+
+        .ed-card-title-row span {
+            font-size: 0.72rem;
+            color: var(--amber-glow);
+        }
+
+        .ed-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.85rem;
+        }
+
+        .ed-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.85rem;
+        }
+
+        .ed-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .ed-field label {
+            font-size: 0.72rem;
+            color: var(--amber-glow);
+            font-weight: 600;
+        }
+
+        .ed-sublist-box {
+            background: rgba(8, 6, 5, 0.65);
+            border: 1px solid var(--border-brown-dim);
+            padding: 0.8rem;
+            border-radius: 3px;
+            margin-top: 0.5rem;
+        }
+
+        .ed-subrow {
+            display: grid;
+            grid-template-columns: 1fr 1.6fr auto;
+            gap: 0.5rem;
+            margin-bottom: 0.45rem;
+            align-items: center;
+        }
+
+        .md-preview-pre {
+            background: #050302;
+            border: 1px solid var(--border-brown-accent);
+            border-radius: 4px;
+            padding: 1.15rem;
+            font-size: 0.76rem;
+            line-height: 1.5;
+            color: #e2d5c3;
+            max-height: 620px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .ed-toast {
+            position: fixed;
+            bottom: 1.25rem;
+            right: 1.25rem;
+            z-index: 9999;
+            background: #120c09;
+            border: 1px solid var(--amber-glow);
+            color: var(--crema-foam);
+            padding: 0.75rem 1.1rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+            display: none;
+        }
+
+        .ed-toast.show {
+            display: block;
+        }
+
+        .ed-hint-box {
+            background: rgba(224, 139, 62, 0.08);
+            border-left: 3px solid var(--amber-glow);
+            padding: 0.85rem 1rem;
+            font-size: 0.78rem;
+            color: var(--crema-muted);
+            line-height: 1.55;
+            margin-bottom: 1.15rem;
+            border-radius: 2px;
+        }
+
+        @media (max-width: 900px) {
+            .editor-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .editor-sidebar {
+                flex-direction: row;
+                overflow-x: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--border-brown-dim);
+            }
+
+            .sidebar-group-title {
+                display: none;
+            }
+
+            .nav-tab-item {
+                white-space: nowrap;
+                width: auto;
+            }
+
+            .ed-grid-2,
+            .ed-grid-3,
+            .ed-subrow {
+                grid-template-columns: 1fr;
+            }
+
+            .editor-main {
+                padding: 1.1rem;
+            }
+        }
+    </style>
+</head>
+
+<body class="editor-body">
+
+    <!-- ECRÃ DE AUTENTICAÇÃO POR PASSWORD -->
+    <div id="editor-auth-gate" class="editor-auth-gate">
+        <div class="auth-box">
+            <div class="auth-tag">// PLAN_B_CMS // ROOT_AUTH</div>
+            <h1>🔐 Acesso Privado ao Editor</h1>
+            <p class="auth-sub">
+                Área exclusiva do administrador para editar o conteúdo da página principal, criar cartões nas secções
+                certas e gerar automaticamente a documentação do projeto.
+            </p>
+            <form id="editor-login-form">
+                <div class="ed-field">
+                    <label for="editor-password-input">Password de Administrador:</label>
+                    <div class="auth-input-wrap">
+                        <input type="password" id="editor-password-input" class="ed-input"
+                            placeholder="Insere a password..." autocomplete="current-password" required>
+                        <button type="button" id="toggle-pass-vis" class="ed-btn ed-btn-outline ed-btn-sm"
+                            title="Mostrar/Ocultar password">👁️</button>
+                    </div>
+                </div>
+                <button type="submit" class="ed-btn" style="width: 100%; justify-content: center;">
+                    &gt; DESBLOQUEAR EDITOR
+                </button>
+                <div id="auth-error-msg" class="auth-error"></div>
+            </form>
+            <div style="margin-top: 1.25rem; border-top: 1px dashed var(--border-brown-dim); padding-top: 0.85rem;">
+                <a href="index.html" style="color: var(--crema-muted); font-size: 0.75rem; text-decoration: none;">
+                    &lt;&lt; Voltar ao site público (index.html)
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAINEL PRINCIPAL DO EDITOR -->
+    <div id="editor-shell" class="editor-shell">
+        <header class="editor-topbar">
+            <div class="editor-brand">
+                <strong>[PLAN_B // EDITOR_CMS]</strong>
+                <span id="editor-status-pill" class="editor-status-pill">● SINCRONIZADO</span>
+            </div>
+            <div class="editor-actions-bar">
+                <button type="button" id="btn-save-preview" class="ed-btn ed-btn-green">
+                    💾 Guardar &amp; Pré-visualizar
+                </button>
+                <a href="index.html" target="_blank" class="ed-btn ed-btn-outline">
+                    🌐 Abrir Site ↗
+                </a>
+                <button type="button" id="btn-jump-docs" class="ed-btn ed-btn-outline">
+                    📄 Ver .MD Gerado
+                </button>
+                <button type="button" id="btn-jump-publish" class="ed-btn">
+                    🚀 Publicar
+                </button>
+                <button type="button" id="btn-logout-editor" class="ed-btn ed-btn-danger ed-btn-sm"
+                    title="Terminar sessão">
+                    Sair
+                </button>
+            </div>
+        </header>
+
+        <div class="editor-layout">
+            <aside class="editor-sidebar" id="editor-sidebar">
+                <div class="sidebar-group-title">PÁGINA PRINCIPAL</div>
+                <button class="nav-tab-item active" data-tab="hero">🏠 Hero &amp; Manifesto</button>
+                <button class="nav-tab-item" data-tab="spaces">🏛️ Espaços <span class="nav-count" id="cnt-spaces">0</span></button>
+                <button class="nav-tab-item" data-tab="specialties">🍰 Especialidades <span class="nav-count" id="cnt-specialties">0</span></button>
+                <button class="nav-tab-item" data-tab="menu">☕ Carta / Menu <span class="nav-count" id="cnt-menu">0</span></button>
+                <button class="nav-tab-item" data-tab="rigs">💻 Estações &amp; Rigs <span class="nav-count" id="cnt-rigs">0</span></button>
+                <button class="nav-tab-item" data-tab="events">🎮 Eventos &amp; Parcerias <span class="nav-count" id="cnt-events">0</span></button>
+                <button class="nav-tab-item" data-tab="merch">👕 Merchandising <span class="nav-count" id="cnt-merch">0</span></button>
+                <button class="nav-tab-item" data-tab="locations">📍 Localizações &amp; Obras <span class="nav-count" id="cnt-locations">0</span></button>
+                <button class="nav-tab-item" data-tab="budget">💶 Orçamento CapEx/OpEx</button>
+                <button class="nav-tab-item" data-tab="contacts">📡 Contactos &amp; Rede</button>
+
+                <div class="sidebar-group-title">AUTOMAÇÃO &amp; PUBLICAÇÃO</div>
+                <button class="nav-tab-item" data-tab="docs">📄 Documentação (.MD)</button>
+                <button class="nav-tab-item" data-tab="publish">🚀 Publicar &amp; Password</button>
+            </aside>
+
+            <main class="editor-main" id="editor-main-panel">
+                <!-- Conteúdo renderizado dinamicamente pelo editor.js -->
+            </main>
+        </div>
+    </div>
+
+    <div id="editor-toast" class="ed-toast"></div>
+
+    <datalist id="planb-assets-list"></datalist>
+
+    <script src="site-data.js?v=202612131100"></script>
+    <script src="editor.js?v=202612131100"></script>
+</body>
+
+</html>

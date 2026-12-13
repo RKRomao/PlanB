@@ -36,7 +36,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;0,700;0,800;1,400&family=VT323&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=202612101955">
+    <link rel="stylesheet" href="styles.css?v=202612131100">
 </head>
 
 <body class="crt-effect">
@@ -120,8 +120,8 @@
  \____|  |_| |____/|_____|_| \_\____/_/   \_\_|   |_____|
 </pre>
                     <div class="hero-subtext-box">
-                        <p class="tagline">&gt; Café de especialidade · Pastelaria portuguesa de autor · Espaço de foco para hackers e criativos</p>
-                        <p class="location-stamp"><span class="accent-dot">●</span> Covilhã · Porto · Lisboa · Fibra 10 Gbps simétrica · 08h00 – 02h00</p>
+                        <p class="tagline" id="hero-tagline">&gt; Café de especialidade · Pastelaria portuguesa de autor · Espaço de foco para hackers e criativos</p>
+                        <p class="location-stamp"><span class="accent-dot">●</span> <span id="hero-location-stamp">Covilhã · Porto · Lisboa · Fibra 10 Gbps simétrica · 08h00 – 02h00</span></p>
                     </div>
                 </div>
 
@@ -147,7 +147,7 @@
        `-------------'
 </pre>
                         </div>
-                        <div class="coffee-stats">
+                        <div class="coffee-stats" id="coffee-stats-list">
                             <div class="c-stat"><span>ORIGEM:</span> <strong>Etiópia &amp; Brasil</strong></div>
                             <div class="c-stat"><span>TORRA:</span> <strong>Média Âmbar</strong></div>
                             <div class="c-stat"><span>PERFIL:</span> <strong>Chocolate, Avelã, Frutas Negras</strong>
@@ -161,12 +161,12 @@
                             <span class="card-badge">STATUS: ONLINE</span>
                         </div>
                         <div class="manifesto-content">
-                            <h3>// BEM-VINDO AO PLAN B</h3>
-                            <p class="manifesto-p">
+                            <h3 id="motd-title">// BEM-VINDO AO PLAN B</h3>
+                            <p class="manifesto-p" id="motd-intro">
                                 Um espaço onde a cultura hacker encontra a calma do lo-fi. Café de especialidade,
                                 pastelaria de autor e estações pensadas para quem precisa de foco real.
                             </p>
-                            <ul class="manifesto-list">
+                            <ul class="manifesto-list" id="motd-bullets">
                                 <li><span class="bullet">&gt;</span> <strong>Madeira, couro e luz âmbar:</strong>
                                     Iluminação circadiana 2200K e acústica desenhada para concentração prolongada.</li>
                                 <li><span class="bullet">&gt;</span> <strong>Estações Hacker &amp; Maker:</strong>
@@ -196,7 +196,7 @@
             </div>
 
             <!-- GRID PRINCIPAL DE ESPAÇOS DO CYBERCAFÉ -->
-            <div class="space-showcase-grid">
+            <div class="space-showcase-grid" id="spaces-grid">
                 <!-- Espaço 1: Balcão de Café & Pastelaria -->
                 <div class="space-card">
                     <div class="space-img-wrapper">
@@ -329,7 +329,7 @@
                 <p class="sec-sub">Pastelaria artesanal feita diariamente para acompanhar cafés de origem única e métodos de extração lenta.</p>
             </div>
 
-            <div class="specialties-grid">
+            <div class="specialties-grid" id="specialties-grid">
                 <!-- Especialidade 1: Pão de Ló -->
                 <article class="specialty-card">
                     <div class="spec-header">
@@ -350,7 +350,7 @@
                         </p>
                         <div class="pairing-box">
                             <span class="pairing-title">&gt; EMPARELHAMENTO RECOMENDADO:</span>
-                            <span class="pairing-item">Terminal Espresso Duplo ou Flat White quente. A textura fofa e
+                            <span class="pairing-item">Expresso Origem Única ou Veludo Flat White quente. A textura fofa e
                                 leve da massa arejada absorve e harmoniza com as notas aromáticas do café de
                                 especialidade sem empapar.</span>
                         </div>
@@ -396,19 +396,19 @@
         <!-- SECTION: O MENU COMPLETO DO CYBERCAFÉ -->
         <section id="menu" class="section-padding">
             <div class="section-header">
-                <div class="sec-label">// DATABASE: MENU_ITEMS.SQL</div>
-                <h2>Carta de Bebidas &amp; Bites</h2>
-                <p class="sec-sub">Cafés de origem única, métodos lentos de extração e snacks pensados para sessões longas de trabalho e leitura.</p>
+                <div class="sec-label" id="menu-sec-label">// CARTA DA CASA &middot; TORRA &amp; FORNO</div>
+                <h2 id="menu-sec-title">Carta de Bebidas, Pastelaria &amp; Tostas</h2>
+                <p class="sec-sub" id="menu-sec-sub">Cafés de origem única, métodos lentos de extração, folhados artesanais e tostas preparadas na hora para acompanhar leituras e bons momentos.</p>
             </div>
 
             <!-- Filtros do Menu -->
             <div class="menu-tabs">
-                <button class="menu-tab-btn active" data-category="all">&gt; ALL_ITEMS (22)</button>
-                <button class="menu-tab-btn" data-category="coffee">&gt; CAFÉS &amp; COLD_BREW</button>
-                <button class="menu-tab-btn" data-category="croissant">&gt; CROISSANTS FOLHADOS</button>
-                <button class="menu-tab-btn" data-category="pastry">&gt; PASTELARIA &amp; DOCES</button>
-                <button class="menu-tab-btn" data-category="bites">&gt; TOSTAS &amp; BITES</button>
-                <button class="menu-tab-btn" data-category="tea">&gt; CHÁS &amp; MATCHA</button>
+                <button class="menu-tab-btn active" data-category="all">Todos os Sabores (22)</button>
+                <button class="menu-tab-btn" data-category="coffee">Cafés &amp; Extrações</button>
+                <button class="menu-tab-btn" data-category="croissant">Croissants Folhados</button>
+                <button class="menu-tab-btn" data-category="pastry">Pastelaria &amp; Doces</button>
+                <button class="menu-tab-btn" data-category="bites">Tostas &amp; Salgados</button>
+                <button class="menu-tab-btn" data-category="tea">Chás &amp; Matcha</button>
             </div>
 
             <div class="menu-grid" id="menu-items-grid">
@@ -424,7 +424,7 @@
                 <p class="sec-sub">Postos de trabalho de alto desempenho, lounge de leitura e bancada maker — tudo pensado para foco prolongado.</p>
             </div>
 
-            <div class="rigs-showcase">
+            <div class="rigs-showcase" id="rigs-grid">
                 <div class="rig-card">
                     <div class="rig-header">
                         <span class="rig-badge">ZONA 01</span>
@@ -531,7 +531,7 @@
                 <p class="sec-sub">Maratonas de desenvolvimento, desafios de cibersegurança e serões literários em colaboração direta com laboratórios e núcleos académicos.</p>
             </div>
 
-            <div class="events-grid">
+            <div class="events-grid" id="events-grid">
                 <!-- Evento 1: Game Jam com Lab de Jogos -->
                 <article class="event-card">
                     <div class="event-header">
@@ -636,7 +636,7 @@
             </div>
 
             <!-- Filtros de Merchandising -->
-            <div class="merch-tabs">
+            <div class="merch-tabs" id="merch-tabs">
                 <button class="merch-tab-btn active" data-merch-cat="all">&gt; TODOS_OS_ITENS (15)</button>
                 <button class="merch-tab-btn" data-merch-cat="vestuario">&gt; VESTUÁRIO (4)</button>
                 <button class="merch-tab-btn" data-merch-cat="gear">&gt; GEAR &amp; DESK (3)</button>
@@ -1012,7 +1012,7 @@
             </div>
 
             <!-- Fichas Detalhadas de Cada Localização -->
-            <div class="location-detailed-grid">
+            <div class="location-detailed-grid" id="locations-grid">
                 <!-- Local 1: Covilhã - Polo I UBI (Engenharia Informática & Centro) -->
                 <div class="location-full-card highlight-loc-card">
                     <div class="loc-badge-top">
@@ -1072,6 +1072,8 @@
                                         contratada).</li>
                                     <li><strong>Internet / Rede:</strong> Fibra ótica gigabit dedicada da Altice e
                                         proximidade com backbone RCTS.</li>
+                                    <li><strong>Custo estimado de obras:</strong> <strong>€ 18.500 – € 24.000</strong>
+                                        (acústica, WC, trifásico e iluminação).</li>
                                 </ul>
                             </div>
                         </div>
@@ -1137,6 +1139,8 @@
                                         Covibus à porta.</li>
                                     <li><strong>Esplanada:</strong> Possibilidade de esplanada com aquecedores
                                         exteriores de inverno.</li>
+                                    <li><strong>Custo estimado de obras:</strong> <strong>€ 14.000 – € 18.500</strong>
+                                        (menor intervenção: piso e WCs já prontos).</li>
                                 </ul>
                             </div>
                         </div>
@@ -1204,6 +1208,8 @@
                                     </li>
                                     <li><strong>Acessos / Metro:</strong> Estação 24 de Agosto a 180 metros (2 min a
                                         pé).</li>
+                                    <li><strong>Custo estimado de obras:</strong> <strong>€ 36.000 – € 42.000</strong>
+                                        (fit-out completo em espaço tosco recuperado).</li>
                                 </ul>
                             </div>
                         </div>
@@ -1268,6 +1274,8 @@
                                         dedicado ao parque.</li>
                                     <li><strong>Acessos / Comboio:</strong> Estação Braço de Prata e autocarros diretos
                                         ao Terreiro do Paço.</li>
+                                    <li><strong>Custo estimado de obras:</strong> <strong>€ 44.000 – € 55.000</strong>
+                                        (obra integral em formato <em>Shell &amp; Core</em>).</li>
                                 </ul>
                             </div>
                         </div>
@@ -1328,6 +1336,8 @@
                                     <li><strong>Eletricidade:</strong> Quadro trifásico instalado.</li>
                                     <li><strong>Acessos / Metro:</strong> Metro Polo Universitário a 3 minutos a pé.
                                     </li>
+                                    <li><strong>Custo estimado de obras:</strong> <strong>€ 24.000 – € 30.000</strong>
+                                        (adaptação rápida: WC e mosaico já existentes).</li>
                                 </ul>
                             </div>
                         </div>
@@ -1350,7 +1360,7 @@
             </div>
 
             <!-- Dashboard de Indicadores Financeiros -->
-            <div class="finance-metrics-dashboard">
+            <div class="finance-metrics-dashboard" id="budget-kpis">
                 <div class="fin-card">
                     <span class="fin-label">INVESTIMENTO TOTAL (CAPEX)</span>
                     <span class="fin-value">€ 137.330</span>
@@ -1377,7 +1387,7 @@
             <div class="budget-terminal-container">
                 <div class="budget-header">
                     <h4>// DESCRITIVO DE CUSTOS DE MONTAGEM (ESPAÇO DE 150m²)</h4>
-                    <span class="budget-total-tag">CAPEX ARRANQUE (150 m²): € 137.330</span>
+                    <span class="budget-total-tag" id="budget-total-tag">CAPEX ARRANQUE (150 m²): € 137.330</span>
                 </div>
                 <div class="budget-table-responsive">
                     <table class="budget-table">
@@ -1389,7 +1399,7 @@
                                 <th>% TOTAL</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="budget-tbody">
                             <tr>
                                 <td><strong>1. Obras, Design &amp; Fit-Out</strong></td>
                                 <td>Painéis acústicos ripados em nogueira com lã de rocha, iluminação regulável âmbar
@@ -1450,7 +1460,7 @@
                         <tfoot>
                             <tr>
                                 <th colspan="2">TOTAL DO INVESTIMENTO DE MONTAGEM E ARRANQUE</th>
-                                <th class="cost-total">€ 137.330</th>
+                                <th class="cost-total" id="budget-total-cell">€ 137.330</th>
                                 <th class="pct-total">100%</th>
                             </tr>
                         </tfoot>
@@ -1459,8 +1469,8 @@
 
                 <!-- Detalhes do OpEx Mensal -->
                 <div class="opex-breakdown-box">
-                    <h5>// DETALHE DO OPEX MENSAL (CUSTOS OPERACIONAIS FIXOS &middot; ~€ 7.450 / MÊS)</h5>
-                    <div class="opex-cols">
+                    <h5 id="opex-title">// DETALHE DO OPEX MENSAL (CUSTOS OPERACIONAIS FIXOS &middot; ~€ 7.450 / MÊS)</h5>
+                    <div class="opex-cols" id="opex-cols">
                         <div class="opex-col">
                             <p>&bull; <strong>Renda comercial (Covilhã Pólo I UBI):</strong> € 750 / mês</p>
                             <p>&bull; <strong>Chefe Barista de Especialidade:</strong> € 1.800 / mês (custo empresa)</p>
@@ -1557,14 +1567,14 @@
     |  STATUS: 3/3 NÓS OPERACIONAIS [●]  |
     +------------------------------------+
 </pre>
-                        <div class="info-block">
+                        <div class="info-block" id="contacts-hubs">
                             <h4>// POLOS PRINCIPAIS</h4>
                             <p><strong>Covilhã (Hub UBI Tech):</strong> Rua Marquês d'Ávila &middot; A 100m da
                                 Informática/UBI</p>
                             <p><strong>Porto:</strong> Rua do Bonfim / Campo 24 de Agosto (Metro a 2 min)</p>
                             <p><strong>Lisboa:</strong> Hub Criativo do Beato / Marvila (Frente ao Tejo)</p>
                         </div>
-                        <div class="info-block">
+                        <div class="info-block" id="contacts-hours">
                             <h4>// HORÁRIO DE FUNCIONAMENTO</h4>
                             <p><strong>Segunda a Quinta:</strong> 08h30 — 00h00</p>
                             <p><strong>Sexta &amp; Sábado:</strong> 08h30 — 02h00 (Noites Lo-Fi Synth)</p>
@@ -1578,21 +1588,21 @@
                         <span class="file-icon">📡</span> connectivity_and_rules.txt
                     </div>
                     <div class="info-terminal-body">
-                        <div class="info-block">
+                        <div class="info-block" id="contacts-net">
                             <h4>// REDE E CONEXÃO</h4>
                             <p><strong>SSID Wi-Fi:</strong> <code>PLAN_B_GUEST_5GHZ</code></p>
                             <p><strong>Segurança:</strong> WPA3 Enterprise com Client Isolation</p>
                             <p><strong>Velocidade:</strong> 10 Gbps Simétrica (Fibra Direta)</p>
                             <p><strong>DNS:</strong> 1.1.1.1 / 9.9.9.9 via DNS over HTTPS (DoH)</p>
                         </div>
-                        <div class="info-block">
+                        <div class="info-block" id="contacts-channels">
                             <h4>// CANAIS DA COMUNIDADE &amp; CONTACTO</h4>
                             <p><strong>Telegram Oficial:</strong> <code>t.me/planb_cybercafe</code></p>
                             <p><strong>Matrix / Element:</strong> <code>#planb:matrix.org</code></p>
                             <p><strong>Email:</strong> <code>root@planb.cafe</code></p>
                             <p><strong>PGP Key Fingerprint:</strong> <code>7F3B 98A2 4C10 D89E 02FA</code></p>
                         </div>
-                        <div class="info-block">
+                        <div class="info-block" id="contacts-policy">
                             <h4>// POLÍTICA DE RESPEITO E FOCO</h4>
                             <p>Chamadas de voz apenas nas 2 cabines acústicas dedicadas. Auscultadores obrigatórios para
                                 áudio de computadores.</p>
@@ -1680,8 +1690,9 @@
     <!-- GLITCH OVERLAY DE TRANSIÇÃO -->
     <div id="glitch-overlay" class="glitch-overlay"></div>
 
+    <script src="site-data.js?v=202612131100"></script>
     <script src="lofi-audio.js"></script>
-    <script src="script.js?v=202612101955"></script>
+    <script src="script.js?v=202612131100"></script>
 </body>
 
 </html>

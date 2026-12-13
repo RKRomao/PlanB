@@ -99,7 +99,7 @@ flowchart TD
 ## Tema 3: Estações de Trabalho, Hacker Rigs & Infraestrutura Maker
 
 ```mermaid
-flowchart LR
+flowchart BT
     subgraph Z1["Zona 01: Hacker Workstations"]
         M1["Dell UltraSharp 32' 4K"]
         K1["Teclado Mecânico Custom"]
@@ -177,83 +177,83 @@ flowchart LR
 
 ```mermaid
 graph LR
-    subgraph Cafetaria["1. Cafés de Especialidade & Cold Brew"]
-        C1["Expresso Simples · € 0.65"]
-        C2["Terminal Espresso Single-Origin · € 0.80"]
-        C3["Lo-Fi Flat White · € 1.60"]
-        C4["Cappuccino Especialidade · € 1.70"]
-        C5["Cold Brew 18h · € 1.90"]
-        C6["Pour Over V60/Chemex · € 2.00"]
+    subgraph Cafetaria["1. Cafés & Extrações"]
+        C1["Expresso da Casa · € 0.65"]
+        C2["Expresso Origem Única · € 0.80"]
+        C3["Veludo Flat White · € 1.60"]
+        C4["Cappuccino Nuvem & Cacau · € 1.70"]
+        C5["Cold Brew Meia-Noite (18h) · € 1.90"]
+        C6["Filtro de Autor (Chemex / V60) · € 2.00"]
     end
-    subgraph Croissants["2. Croissants Folhados Franceses"]
-        CR1["Croissant Manteiga · € 1.30"]
-        CR2["Croissant Misto Prensado · € 2.10"]
-        CR3["Croissant Nutella & Avelã · € 2.20"]
-        CR4["Croissant Maçã & Canela · € 2.30"]
-        CR5["Croissant Kinder Bueno · € 2.50"]
+    subgraph Croissants["2. Croissants Folhados"]
+        CR1["Croissant Clássico de Manteiga · € 1.30"]
+        CR2["Croissant Misto da Prensa · € 2.10"]
+        CR3["Croissant Pecado de Nutella · € 2.20"]
+        CR4["Croissant Pomar de Maçã & Canela · € 2.30"]
+        CR5["Croissant Crocante Kinder Bueno · € 2.50"]
     end
-    subgraph Pastelaria["3. Pastelaria de Assinatura"]
-        P1["Biscoitos ASCII · € 1.10"]
-        P2["Brownie Fudge 70% · € 1.60"]
+    subgraph Pastelaria["3. Pastelaria & Doces"]
+        P1["Bolachas Carimbadas de Cardamomo · € 1.10"]
+        P2["Brownie Bruma Negra & Nozes · € 1.60"]
         P3["Pão de Ló Tradicional · € 1.80"]
-        P4["Mil-Folhas de Café · € 2.20"]
+        P4["Mil-Folhas de Café Bourbon · € 2.20"]
     end
-    subgraph Salgados["4. Tostas Sourdough & Focaccia"]
-        S1["Tosta Mista Sourdough · € 2.60"]
-        S2["Tosta Atum & Cebola Roxa · € 3.10"]
-        S3["Tosta Frango Grelhado · € 3.20"]
-        S4["Tosta Avocado Dukkah · € 3.60"]
-        S5["Sandwich Focaccia Serra · € 3.80"]
+    subgraph Salgados["4. Tostas & Salgados"]
+        S1["Tosta Mista em Massa Mãe · € 2.60"]
+        S2["Tosta Brisa Atlântica (Atum) · € 3.10"]
+        S3["Tosta Bosque de Frango & Ervas · € 3.20"]
+        S4["Tosta Verde Sourdough & Abacate · € 3.60"]
+        S5["Focaccia Quente & Queijo da Serra · € 3.80"]
     end
-    subgraph Chas["5. Infusões & Chás Cerimoniais"]
-        T1["Earl Grey & Lavanda · € 1.40"]
-        T2["Matcha Matrix Uji · € 2.40"]
+    subgraph Chas["5. Chás & Matcha"]
+        T1["Earl Grey & Jardim de Alfazema · € 1.40"]
+        T2["Matcha Cerimonial de Uji · € 2.40"]
     end
 ```
 
 ### Menu Completo dos 22 Itens Estruturado por Categorias
 
-#### ☕ Cafés & Cold Brew (Extrações Quentes e a Frio)
-| ID | Item | Preço | Especificação Técnica / Método | Imagem no Catálogo |
+#### ☕ Cafés & Extrações (Quentes e a Frio)
+| ID | Item | Preço | Especificação de Preparação | Imagem no Catálogo |
 | :---: | :--- | :---: | :--- | :--- |
-| **c1** | **Café Expresso Simples** | **€ 0.65** | Extração tradicional 7g / 9 bar / 25s, crema aveludada | `assets/menu_expresso_simples.jpg` |
-| **c2** | **Terminal Espresso (Single Origin)** | **€ 0.80** | Lote arábica selecionado moído na hora (18g in - 36g out) | `assets/menu_espresso.jpg` |
-| **c3** | **Lo-Fi Flat White (127.0.0.1)** | **€ 1.60** | Ristretto duplo com microespuma vaporizada a 62°C | `assets/menu_flatwhite.jpg` |
-| **c4** | **Cappuccino de Especialidade** | **€ 1.70** | Espresso duplo, leite vaporizado aveludado e cacau 80% | `assets/menu_cappuccino.jpg` |
-| **c5** | **Cold Brew [DAEMON] 18h** | **€ 1.90** | Maceração a frio 18 horas em água filtrada | `assets/menu_coldbrew.jpg` |
-| **c6** | **Chemex / V60 Pour Over** | **€ 2.00** | Rácio 1:16, água a 93°C, moagem uniforme EK43S | `assets/menu_pourover.jpg` |
+| **c1** | **Expresso da Casa** | **€ 0.65** | 7g · 9 bar · Extração 25s, crema aveludada | `assets/menu_expresso_simples.jpg` |
+| **c2** | **Expresso Origem Única** | **€ 0.80** | Arábica selecionado moído na hora · 9 bar / 27s | `assets/menu_espresso.jpg` |
+| **c3** | **Veludo Flat White** | **€ 1.60** | Ristretto duplo com microespuma vaporizada a 62°C | `assets/menu_flatwhite.jpg` |
+| **c4** | **Cappuccino Nuvem & Cacau** | **€ 1.70** | Rácio 1:1:1 · microespuma sedosa e cacau 80% | `assets/menu_cappuccino.jpg` |
+| **c5** | **Cold Brew Meia-Noite (18h)** | **€ 1.90** | Maceração lenta a frio · 18 horas em água filtrada | `assets/menu_coldbrew.jpg` |
+| **c6** | **Filtro de Autor (Chemex / V60)** | **€ 2.00** | Rácio 1:16, água a 93°C, filtro limpo | `assets/menu_pourover.jpg` |
 
 #### 🥐 Croissants Folhados Artesanais (Doces & Salgados)
-| ID | Item | Preço | Especificação Técnica / Método | Imagem no Catálogo |
+| ID | Item | Preço | Especificação de Preparação | Imagem no Catálogo |
 | :---: | :--- | :---: | :--- | :--- |
-| **cr1**| **Croissant Artesanal de Manteiga** | **€ 1.30** | Massa folhada laminada com 27 camadas de manteiga pura | `assets/menu_croissant.jpg` |
-| **cr2**| **Croissant Misto Prensado** | **€ 2.10** | Prensado a quente (200°C), queijo derretido e fiambre | `assets/menu_croissant_misto.jpg` |
-| **cr3**| **Croissant Recheado com Nutella** | **€ 2.20** | Recheio farto de Nutella, fios de cacau e avelãs tostadas | `assets/menu_croissant_nutella.jpg` |
-| **cr4**| **Croissant de Doce de Maçã & Canela** | **€ 2.30** | Compota artesanal com pedaços caramelizados e canela | `assets/menu_croissant_maca.jpg` |
-| **cr5**| **Croissant Especial Kinder Bueno** | **€ 2.50** | Ganache marmoreada, pedaços Kinder Bueno e creme de avelã | `assets/menu_croissant_kinder.jpg` |
+| **cr1**| **Croissant Clássico de Manteiga** | **€ 1.30** | Massa folhada laminada com 27 camadas de manteiga pura | `assets/menu_croissant.jpg` |
+| **cr2**| **Croissant Misto da Prensa** | **€ 2.10** | Prensado a quente (200°C), queijo derretido e fiambre | `assets/menu_croissant_misto.jpg` |
+| **cr3**| **Croissant Pecado de Nutella** | **€ 2.20** | Recheio farto de Nutella, fios de cacau e avelãs tostadas | `assets/menu_croissant_nutella.jpg` |
+| **cr4**| **Croissant Pomar de Maçã & Canela** | **€ 2.30** | Compota artesanal com pedaços caramelizados e canela | `assets/menu_croissant_maca.jpg` |
+| **cr5**| **Croissant Crocante Kinder Bueno** | **€ 2.50** | Ganache marmoreada, pedaços Kinder Bueno e creme de avelã | `assets/menu_croissant_kinder.jpg` |
 
 #### 🍰 Pastelaria Tradicional & De Autor
-| ID | Item | Preço | Especificação Técnica / Método | Imagem no Catálogo |
+| ID | Item | Preço | Especificação de Preparação | Imagem no Catálogo |
 | :---: | :--- | :---: | :--- | :--- |
-| **p1** | **Biscoitos ASCII Cardamomo** | **€ 1.10** | Manteiga, cardamomo moído, carimbo ASCII em relevo | `assets/menu_biscoitos.jpg` |
-| **p2** | **Brownie Fudge Café & Nozes** | **€ 1.60** | Chocolate 70% belga, nozes tostadas e dose de ristretto | `assets/menu_brownie.jpg` |
-| **p3** | **Pão de Ló Tradicional (Sem Recheio)** | **€ 1.80** | Cozido a 180°C, massa pura, ovos inteiros e farinha | `assets/especialidade_paodelo.jpg` |
-| **p4** | **Mil-Folhas de Café Especial** | **€ 2.20** | Massa folhada laminada, infusão cold-steep 24h | `assets/especialidade_milfolhas.jpg` |
+| **p1** | **Bolachas Carimbadas de Cardamomo** | **€ 1.10** | Manteiga pura, cardamomo moído e canela do Ceilão | `assets/menu_biscoitos.jpg` |
+| **p2** | **Brownie Bruma Negra & Nozes** | **€ 1.60** | Chocolate 70% belga, nozes tostadas e toque de expresso | `assets/menu_brownie.jpg` |
+| **p3** | **Pão de Ló Tradicional (Sem Recheio)** | **€ 1.80** | Fornadas diárias às 08h e 14h · ovos inteiros e farinha | `assets/especialidade_paodelo.jpg` |
+| **p4** | **Mil-Folhas de Café Bourbon** | **€ 2.20** | Massa folhada laminada, infusão fria 24h e cacau 80% | `assets/especialidade_milfolhas.jpg` |
 
-#### 🥪 Tostas Sourdough & Sandwiches (Pão de Fermentação Lenta)
-| ID | Item | Preço | Especificação Técnica / Método | Imagem no Catálogo |
+#### 🥪 Tostas & Salgados (Pão de Fermentação Lenta)
+| ID | Item | Preço | Especificação de Preparação | Imagem no Catálogo |
 | :---: | :--- | :---: | :--- | :--- |
-| **b1** | **Tosta Mista em Pão Sourdough** | **€ 2.60** | Pão fermentação lenta, queijo derretido e fiambre perna | `assets/menu_tosta_mista.jpg` |
-| **b2** | **Tosta de Atum & Cebola Roxa** | **€ 3.10** | Pasta cremosa de atum, cebola roxa, salsa e queijo | `assets/menu_tosta_atum.jpg` |
-| **b3** | **Tosta de Frango Grelhado & Ervas** | **€ 3.20** | Frango desfiado marinado, queijo, rúcula e azeite | `assets/menu_tosta_frango.jpg` |
-| **b4** | **Tosta Hacker Sourdough & Avocado** | **€ 3.60** | Fermentação lenta 48h, dukkah artesanal, azeite | `assets/menu_tosta.jpg` |
-| **b5** | **Sandwich Focaccia & Queijo da Serra** | **€ 3.80** | Focaccia de alecrim grelhada com Queijo da Serra DOP | `assets/menu_focaccia.jpg` |
+| **b1** | **Tosta Mista em Massa Mãe** | **€ 2.60** | Fermentação lenta, queijo derretido e fiambre da perna | `assets/menu_tosta_mista.jpg` |
+| **b2** | **Tosta Brisa Atlântica (Atum & Cebola Roxa)** | **€ 3.10** | Pasta cremosa de atum, cebola roxa, salsa e gratinado | `assets/menu_tosta_atum.jpg` |
+| **b3** | **Tosta Bosque de Frango & Ervas** | **€ 3.20** | Frango marinado 12h, queijo, rúcula e azeite virgem | `assets/menu_tosta_frango.jpg` |
+| **b4** | **Tosta Verde Sourdough & Abacate** | **€ 3.60** | Fermentação lenta 48h, dukkah artesanal, azeite | `assets/menu_tosta.jpg` |
+| **b5** | **Focaccia Quente & Queijo da Serra** | **€ 3.80** | Focaccia de alecrim grelhada com Queijo da Serra DOP | `assets/menu_focaccia.jpg` |
 
 #### 🍵 Chás & Matcha Cerimonial
-| ID | Item | Preço | Especificação Técnica / Método | Imagem no Catálogo |
+| ID | Item | Preço | Especificação de Preparação | Imagem no Catálogo |
 | :---: | :--- | :---: | :--- | :--- |
-| **t1** | **Earl Grey & Lavanda [ROOT]** | **€ 1.40** | Bergamota natural da Calábria, infusão 4 min | `assets/menu_earlgrey.jpg` |
-| **t2** | **Matcha Matrix Cerimonial** | **€ 2.40** | Grau cerimonial de Uji, batido com chasen tradicional | `assets/menu_matcha.jpg` |
+| **t1** | **Earl Grey & Jardim de Alfazema** | **€ 1.40** | Bergamota natural da Calábria, infusão 4 minutos | `assets/menu_earlgrey.jpg` |
+| **t2** | **Matcha Cerimonial de Uji** | **€ 2.40** | Grau cerimonial de Uji, batido com chasen e leite aveia | `assets/menu_matcha.jpg` |
 
 ---
 
@@ -317,16 +317,18 @@ quadrantChart
 
 ### Análise Comparativa de Imóveis
 
-| Zona / Cidade | Tipologia | Área | Renda Estimada | Link Maps | Perfil de Público Alvo |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| **Pólo I UBI / Marquês d'Ávila (Covilhã)** | Loja em edifício histórico / cantaria | 140–175 m² | **€ 650 – € 950** | [Maps](https://maps.google.com/?q=Rua+Marqu%C3%AAs+d%27%C3%81vila+e+Bolama+Covilh%C3%A3) | Estudantes de Engenharia Informática UBI, docentes e investigadores. |
-| **Goldra / Av. Universidade (Covilhã)** | Espaço amplo junto ao Elevador da Goldra | 150–190 m² | **€ 700 – € 1.050** | [Maps](https://maps.google.com/?q=Avenida+da+Universidade+Elevador+da+Goldra+Covilh%C3%A3) | Comunidade universitária geral, nómadas tech da Serra da Estrela. |
-| **Parkurbis / Tortosendo (Covilhã)** | Módulo em Parque de Ciência e Tecnologia | 160–210 m² | **€ 600 – € 900** | [Maps](https://maps.google.com/?q=Parkurbis+Covilh%C3%A3) | Empresas de software, startups de IA e engenharia de telecomunicações. |
-| **Bonfim / 24 de Agosto (Porto)** | Armazém térreo de esquina com montra | 150–180 m² | **€ 1.800 – € 2.400** | [Maps](https://maps.google.com/?q=Rua+do+Bonfim+Campo+24+de+Agosto+Porto) | Criativos, devs freelance, nómadas digitais internacionais. |
-| **Asprela / Paranhos (Porto)** | Loja moderna próxima à FEUP/ISEP/UPTEC | 160–200 m² | **€ 1.700 – € 2.300** | [Maps](https://maps.google.com/?q=Rua+Dr.+Roberto+Frias+Paranhos+Porto) | +30.000 estudantes universitários de engenharia e ciência. |
-| **Cedofeita / Breiner (Porto)** | Espaço clássico com pátio interior | 130–160 m² | **€ 2.300 – € 3.100** | [Maps](https://maps.google.com/?q=Rua+do+Breiner+Porto) | Turistas culturais, entusiastas de café de especialidade, designers. |
-| **Hub Criativo Beato / Marvila (Lisboa)** | Galpão industrial com vigas de ferro | 160–220 m² | **€ 2.800 – € 3.800** | [Maps](https://maps.google.com/?q=Hub+Criativo+do+Beato+Rua+da+Manuten%C3%A7%C3%A3o+Lisboa) | Startups da Web Summit, multinacionais tech, nómadas dos EUA/Nórdicos. |
-| **Saldanha / Arroios (Lisboa)** | Rés-do-chão comercial próximo ao IST | 130–170 m² | **€ 3.200 – € 4.400** | [Maps](https://maps.google.com/?q=Arroios+Saldanha+Lisboa) | Docentes e estudantes do Instituto Superior Técnico e consultores tech. |
+| Zona / Cidade | Tipologia | Área | Renda Estimada | Custo de Obras (Fit-Out) | Perfil de Público Alvo | Link Maps |
+| :--- | :--- | :---: | :---: | :---: | :--- | :---: |
+| **Pólo I UBI / Marquês d'Ávila (Covilhã)** | Loja em edifício histórico / cantaria | 140–175 m² | **€ 650 – € 950** | **€ 18.500 – € 24.000** | Estudantes de Engenharia Informática UBI, docentes e investigadores. | [Maps](https://maps.google.com/?q=Rua+Marqu%C3%AAs+d%27%C3%81vila+e+Bolama+Covilh%C3%A3) |
+| **Goldra / Av. Universidade (Covilhã)** | Espaço amplo junto ao Elevador da Goldra | 150–190 m² | **€ 700 – € 1.050** | **€ 14.000 – € 18.500** | Comunidade universitária geral, nómadas tech da Serra da Estrela. | [Maps](https://maps.google.com/?q=Avenida+da+Universidade+Elevador+da+Goldra+Covilh%C3%A3) |
+| **Parkurbis / Tortosendo (Covilhã)** | Módulo em Parque de Ciência e Tecnologia | 160–210 m² | **€ 600 – € 900** | **€ 16.000 – € 21.000** | Empresas de software, startups de IA e engenharia de telecomunicações. | [Maps](https://maps.google.com/?q=Parkurbis+Covilh%C3%A3) |
+| **Bonfim / 24 de Agosto (Porto)** | Armazém térreo de esquina com montra | 150–180 m² | **€ 1.800 – € 2.400** | **€ 36.000 – € 42.000** | Criativos, devs freelance, nómadas digitais internacionais. | [Maps](https://maps.google.com/?q=Rua+do+Bonfim+Campo+24+de+Agosto+Porto) |
+| **Asprela / Paranhos (Porto)** | Loja moderna próxima à FEUP/ISEP/UPTEC | 160–200 m² | **€ 1.700 – € 2.300** | **€ 24.000 – € 30.000** | +30.000 estudantes universitários de engenharia e ciência. | [Maps](https://maps.google.com/?q=Rua+Dr.+Roberto+Frias+Paranhos+Porto) |
+| **Cedofeita / Breiner (Porto)** | Espaço clássico com pátio interior | 130–160 m² | **€ 2.300 – € 3.100** | **€ 38.000 – € 46.000** | Turistas culturais, entusiastas de café de especialidade, designers. | [Maps](https://maps.google.com/?q=Rua+do+Breiner+Porto) |
+| **Hub Criativo Beato / Marvila (Lisboa)** | Galpão industrial com vigas de ferro | 160–220 m² | **€ 2.800 – € 3.800** | **€ 44.000 – € 55.000** | Startups da Web Summit, multinacionais tech, nómadas dos EUA/Nórdicos. | [Maps](https://maps.google.com/?q=Hub+Criativo+do+Beato+Rua+da+Manuten%C3%A7%C3%A3o+Lisboa) |
+| **Saldanha / Arroios (Lisboa)** | Rés-do-chão comercial próximo ao IST | 130–170 m² | **€ 3.200 – € 4.400** | **€ 38.000 – € 48.000** | Docentes e estudantes do Instituto Superior Técnico e consultores tech. | [Maps](https://maps.google.com/?q=Arroios+Saldanha+Lisboa) |
+
+> **Nota de Orçamentação das Obras (Fit-Out):** Os valores incluem projetos/licenciamento, reforço elétrico trifásico (34.5 kVA), tratamento acústico em painéis de nogueira, iluminação regulável, AVAC/renovação de ar e adaptação de 2 instalações sanitárias. Lojas modernas já preparadas (ex: Goldra ou Asprela) reduzem o custo de obras em 25%–35% face a espaços em bruto (*Shell & Core* no Beato ou edifícios históricos em Cedofeita).
 
 ---
 

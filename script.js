@@ -1,10 +1,391 @@
 /**
  * PLAN B // CYBERCAFÉ & HACKER LOUNGE
- * Interactive Engine: Lo-Fi Web Audio Synthesizer, Terminal CLI,
- * Dynamic Menu Filtering, ASCII Animations, Merch Handlers and Booking.
+ * Interactive Engine: Data Hydration (site-data.js + CMS preview),
+ * Lo-Fi Web Audio Synthesizer, Terminal CLI, Dynamic Menu/Merch Filtering, ASCII Animations.
  */
 
+const CMS_STORAGE_KEY = 'planb_cms_override';
+
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function formatEuroInt(num) {
+    const n = Number(num) || 0;
+    return '€ ' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function getSiteData() {
+    const base = window.PLANB_DEFAULT_DATA || {};
+    try {
+        const saved = localStorage.getItem(CMS_STORAGE_KEY);
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && typeof parsed === 'object') {
+                return Object.assign({}, base, parsed);
+            }
+        }
+    } catch (e) { }
+    return base;
+}
+
+function hydrateSiteFromData() {
+    const data = getSiteData();
+    if (!data || !data.menu) return;
+
+    // 1. Hero & Manifesto
+    if (data.hero) {
+        const taglineEl = document.getElementById('hero-tagline');
+        const locEl = document.getElementById('hero-location-stamp');
+        const coffeeStatsEl = document.getElementById('coffee-stats-list');
+        const motdTitleEl = document.getElementById('motd-title');
+        const motdIntroEl = document.getElementById('motd-intro');
+        const motdBulletsEl = document.getElementById('motd-bullets');
+
+        if (taglineEl) taglineEl.textContent = data.hero.tagline;
+        if (locEl) locEl.textContent = data.hero.locationStamp;
+        if (coffeeStatsEl) {
+            coffeeStatsEl.innerHTML = `
+                <div class="c-stat"><span>ORIGEM:</span> <strong>${escapeHtml(data.hero.coffeeOrigin)}</strong></div>
+                <div class="c-stat"><span>TORRA:</span> <strong>${escapeHtml(data.hero.coffeeRoast)}</strong></div>
+                <div class="c-stat"><span>PERFIL:</span> <strong>${escapeHtml(data.hero.coffeeProfile)}</strong></div>
+            `;
+        }
+        if (motdTitleEl) motdTitleEl.textContent = data.hero.motdTitle;
+        if (motdIntroEl) motdIntroEl.textContent = data.hero.motdIntro;
+        if (motdBulletsEl && Array.isArray(data.hero.motdBullets)) {
+            motdBulletsEl.innerHTML = data.hero.motdBullets.map(b =>
+                `<li><span class="bullet">&gt;</span> <strong>${escapeHtml(b.label)}</strong> ${escapeHtml(b.text)}</li>`
+            ).join('');
+        }
+    }
+
+    // 2. Espaços do Cybercafé (#spaces-grid)
+    const spacesGrid = document.getElementById('spaces-grid');
+    if (spacesGrid && Array.isArray(data.spaces)) {
+        spacesGrid.innerHTML = data.spaces.map(sp => `
+            <div class="space-card">
+                <div class="space-img-wrapper">
+                    <img src="${escapeHtml(sp.img)}" alt="${escapeHtml(sp.alt || sp.title)}" class="space-img" loading="lazy" decoding="async">
+                    <span class="space-tag-float">${escapeHtml(sp.tag)}</span>
+                </div>
+                <div class="space-card-body">
+                    <h3>${escapeHtml(sp.title)}</h3>
+                    <p>${escapeHtml(sp.desc)}</p>
+                    <ul class="space-specs-list">
+                        ${(sp.specs || []).map(s => `<li><strong>${escapeHtml(s.label)}</strong> ${escapeHtml(s.value)}</li>`).join('')}
+                    </ul>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // 3. Especialidades da Casa (#specialties-grid)
+    const specGrid = document.getElementById('specialties-grid');
+    if (specGrid && Array.isArray(data.specialties)) {
+        specGrid.innerHTML = data.specialties.map(sp => `
+            <article class="specialty-card${sp.highlight ? ' highlight-border' : ''}">
+                <div class="spec-header">
+                    <span class="spec-id">${escapeHtml(sp.specId)}</span>
+                    <span class="spec-flag${sp.highlight ? ' highlight-flag' : ''}">${escapeHtml(sp.flag)}</span>
+                </div>
+                <div class="spec-img-box">
+                    <img src="${escapeHtml(sp.img)}" alt="${escapeHtml(sp.imgAlt || sp.title)}" class="spec-img" loading="lazy" decoding="async">
+                    <div class="spec-img-badge">${escapeHtml(sp.imgBadge)}</div>
+                </div>
+                <div class="spec-body">
+                    <h3>${escapeHtml(sp.title)}</h3>
+                    <p class="spec-desc">${escapeHtml(sp.desc)}</p>
+                    <div class="pairing-box">
+                        <span class="pairing-title">&gt; EMPARELHAMENTO RECOMENDADO:</span>
+                        <span class="pairing-item">${escapeHtml(sp.pairing)}</span>
+                    </div>
+                    <div class="spec-meta">
+                        <span class="spec-price">${escapeHtml(sp.price)}</span>
+                        <span class="spec-batch">${escapeHtml(sp.batch)}</span>
+                    </div>
+                </div>
+            </article>
+        `).join('');
+    }
+
+    // 4. Cabeçalho do Menu
+    if (data.menuHeader) {
+        const lbl = document.getElementById('menu-sec-label');
+        const ttl = document.getElementById('menu-sec-title');
+        const sub = document.getElementById('menu-sec-sub');
+        if (lbl) lbl.textContent = data.menuHeader.label;
+        if (ttl) ttl.textContent = data.menuHeader.title;
+        if (sub) sub.textContent = data.menuHeader.subtitle;
+    }
+
+    // 5. Estações de Trabalho & Rigs (#rigs-grid)
+    const rigsGrid = document.getElementById('rigs-grid');
+    if (rigsGrid && Array.isArray(data.rigs)) {
+        rigsGrid.innerHTML = data.rigs.map(rig => `
+            <div class="rig-card">
+                <div class="rig-header">
+                    <span class="rig-badge">${escapeHtml(rig.badge)}</span>
+                    <h4>${escapeHtml(rig.title)}</h4>
+                </div>
+                <div class="rig-specs-list">
+                    ${(rig.specs || []).map(s => `
+                        <div class="spec-row">
+                            <span class="k">${escapeHtml(s.k)}</span>
+                            <span class="v">${escapeHtml(s.v)}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="rig-footer">
+                    <span>${escapeHtml(rig.footerPrefix)}<strong>${escapeHtml(rig.footerStrong)}</strong>${escapeHtml(rig.footerSuffix)}</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // 6. Eventos & Parcerias (#events-grid)
+    const eventsGrid = document.getElementById('events-grid');
+    if (eventsGrid && Array.isArray(data.events)) {
+        eventsGrid.innerHTML = data.events.map(ev => `
+            <article class="event-card">
+                <div class="event-header">
+                    <div class="event-top-badges">
+                        <span class="event-badge${ev.badgeStyle === 'sec' ? ' event-badge-sec' : ''}">${escapeHtml(ev.badge)}</span>
+                        <span class="event-partner-tag${ev.partnerStyle === 'amber' ? ' event-partner-sec' : ''}">${escapeHtml(ev.partnerTag)}</span>
+                    </div>
+                    <h4>${escapeHtml(ev.title)}</h4>
+                </div>
+                <p class="event-desc">${escapeHtml(ev.desc)}</p>
+                <div class="event-meta-list">
+                    ${(ev.meta || []).map(m => `
+                        <div class="event-meta-row">
+                            <span class="k">${escapeHtml(m.k)}</span>
+                            <span class="v">${escapeHtml(m.v)}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="event-footer">
+                    <span>Periodicidade: <strong>${escapeHtml(ev.periodicity)}</strong>${escapeHtml(ev.footerSuffix)}</span>
+                </div>
+            </article>
+        `).join('');
+    }
+
+    // 7. Merchandising (#merch-container + contadores nas abas)
+    const merchContainer = document.getElementById('merch-container');
+    if (merchContainer && Array.isArray(data.merch)) {
+        merchContainer.innerHTML = data.merch.map(item => {
+            const hasDual = Boolean(item.altImg);
+            return `
+                <div class="merch-card" data-category="${escapeHtml(item.category)}">
+                    <div class="merch-badge">${escapeHtml(item.badge)}</div>
+                    <div class="merch-thumb-box${hasDual ? ' mousepad-box' : ''}">
+                        <img ${hasDual ? 'id="deskmat-preview-img" ' : ''}src="${escapeHtml(item.img)}" alt="${escapeHtml(item.alt || item.title)}" class="merch-thumb-img" loading="lazy" decoding="async">
+                        ${hasDual ? `
+                            <div class="pad-view-controls">
+                                <button type="button" class="pad-view-btn active" data-img="${escapeHtml(item.img)}" title="Visualizar peça limpa">&gt; VAZIO</button>
+                                <button type="button" class="pad-view-btn" data-img="${escapeHtml(item.altImg)}" title="Visualizar com setup">&gt; C/ SETUP</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="merch-info">
+                        <h4>${escapeHtml(item.title)}</h4>
+                        <p class="merch-desc">${escapeHtml(item.desc)}</p>
+                        <div class="merch-bottom">
+                            <span class="merch-price">${escapeHtml(item.price)}</span>
+                            <span class="merch-stock-tag">${escapeHtml(item.stockTag)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        const merchTabs = document.getElementById('merch-tabs');
+        if (merchTabs) {
+            const counts = { all: data.merch.length };
+            data.merch.forEach(m => {
+                counts[m.category] = (counts[m.category] || 0) + 1;
+            });
+            const labels = {
+                all: '&gt; TODOS_OS_ITENS',
+                vestuario: '&gt; VESTUÁRIO',
+                gear: '&gt; GEAR &amp; DESK',
+                'pins-stickers': '&gt; PINS &amp; AUTOCOLANTES',
+                papelaria: '&gt; PAPELARIA &amp; LIVROS',
+                ceramica: '&gt; CERÂMICA'
+            };
+            merchTabs.querySelectorAll('.merch-tab-btn').forEach(btn => {
+                const cat = btn.getAttribute('data-merch-cat');
+                if (labels[cat]) {
+                    btn.innerHTML = `${labels[cat]} (${counts[cat] || 0})`;
+                }
+            });
+        }
+    }
+
+    // 8. Localizações (#locations-grid — apenas imóveis com featured: true)
+    const locGrid = document.getElementById('locations-grid');
+    if (locGrid && Array.isArray(data.locations)) {
+        const featuredLocs = data.locations.filter(l => l.featured !== false);
+        locGrid.innerHTML = featuredLocs.map(loc => {
+            const cityStyle = loc.city === 'COVILHÃ' ? ' style="background-color: #df8d41; color: #080605;"' : '';
+            return `
+                <div class="location-full-card${loc.highlight ? ' highlight-loc-card' : ''}">
+                    <div class="loc-badge-top">
+                        <span class="badge-city"${cityStyle}>${escapeHtml(loc.city)}</span>
+                        <span class="badge-flag">${escapeHtml(loc.flag)}</span>
+                    </div>
+                    <div class="loc-card-main">
+                        <div class="loc-title-group">
+                            <h3>${escapeHtml(loc.title)}</h3>
+                            <span class="loc-sub">${escapeHtml(loc.subtitle)}</span>
+                            <div class="loc-links-row">
+                                <a href="${escapeHtml(loc.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn-map-link" title="Abrir localização exata no Google Maps">
+                                    <span class="map-pin">📍</span> VER NO GOOGLE MAPS ↗
+                                </a>
+                            </div>
+                        </div>
+                        <div class="loc-price-banner">
+                            <div class="price-val">${escapeHtml(loc.rentPrice)} <small>/ mês</small></div>
+                            <div class="price-sqm">${escapeHtml(loc.rentSqm)}</div>
+                        </div>
+                    </div>
+                    <div class="loc-details-body">
+                        <p class="loc-summary">${escapeHtml(loc.summary)}</p>
+                        <div class="conditions-grid">
+                            <div class="cond-box">
+                                <span class="cond-title">// CONDIÇÕES DE ARRENDAMENTO:</span>
+                                <ul>
+                                    ${(loc.leaseConditions || []).map(c => `<li><strong>${escapeHtml(c.k)}</strong> ${escapeHtml(c.v)}</li>`).join('')}
+                                </ul>
+                            </div>
+                            <div class="cond-box">
+                                <span class="cond-title">// INFRAESTRUTURA &amp; TÉCNICA:</span>
+                                <ul>
+                                    ${(loc.infraConditions || []).map(c => `<li><strong>${escapeHtml(c.k)}</strong> ${escapeHtml(c.v)}</li>`).join('')}
+                                    <li><strong>Custo estimado de obras:</strong> <strong>${escapeHtml(loc.renovationCost)}</strong> ${escapeHtml(loc.renovationNote)}</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="loc-pros-cons">
+                            <div class="pros"><span class="badge-pro">+ VANTAGEM:</span> ${escapeHtml(loc.advantage)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // 9. Orçamento CapEx & OpEx
+    if (data.budget) {
+        const kpisEl = document.getElementById('budget-kpis');
+        if (kpisEl && data.budget.kpis) {
+            const k = data.budget.kpis;
+            kpisEl.innerHTML = `
+                <div class="fin-card">
+                    <span class="fin-label">INVESTIMENTO TOTAL (CAPEX)</span>
+                    <span class="fin-value">${escapeHtml(k.capexTotal)}</span>
+                    <span class="fin-sub">${escapeHtml(k.capexSub)}</span>
+                </div>
+                <div class="fin-card">
+                    <span class="fin-label">CUSTO OPERACIONAL / MÊS</span>
+                    <span class="fin-value">${escapeHtml(k.opexMonth)}</span>
+                    <span class="fin-sub">${escapeHtml(k.opexSub)}</span>
+                </div>
+                <div class="fin-card">
+                    <span class="fin-label">FATURAÇÃO ESTIMADA / MÊS</span>
+                    <span class="fin-value">${escapeHtml(k.revenueMonth)}</span>
+                    <span class="fin-sub">${escapeHtml(k.revenueSub)}</span>
+                </div>
+                <div class="fin-card highlight-fin">
+                    <span class="fin-label">PAYBACK PERIOD</span>
+                    <span class="fin-value">${escapeHtml(k.payback)}</span>
+                    <span class="fin-sub">${escapeHtml(k.paybackSub)}</span>
+                </div>
+            `;
+        }
+
+        const tbodyEl = document.getElementById('budget-tbody');
+        const totalTagEl = document.getElementById('budget-total-tag');
+        const totalCellEl = document.getElementById('budget-total-cell');
+        if (tbodyEl && Array.isArray(data.budget.capexRows)) {
+            const totalCapex = data.budget.capexRows.reduce((acc, r) => acc + (Number(r.value) || 0), 0);
+            tbodyEl.innerHTML = data.budget.capexRows.map(r => {
+                const val = Number(r.value) || 0;
+                const pct = totalCapex > 0 ? ((val / totalCapex) * 100).toFixed(1) : '0.0';
+                return `
+                    <tr>
+                        <td><strong>${escapeHtml(r.category)}</strong></td>
+                        <td>${escapeHtml(r.specs)}</td>
+                        <td class="cost-num">${formatEuroInt(val)}</td>
+                        <td class="pct-num">${pct}%</td>
+                    </tr>
+                `;
+            }).join('');
+            const formattedTotal = formatEuroInt(totalCapex);
+            if (totalTagEl) totalTagEl.textContent = `CAPEX ARRANQUE (150 m²): ${formattedTotal}`;
+            if (totalCellEl) totalCellEl.textContent = formattedTotal;
+        }
+
+        const opexColsEl = document.getElementById('opex-cols');
+        const opexTitleEl = document.getElementById('opex-title');
+        if (opexColsEl && Array.isArray(data.budget.opexLines)) {
+            if (opexTitleEl && data.budget.kpis) {
+                opexTitleEl.textContent = `// DETALHE DO OPEX MENSAL (CUSTOS OPERACIONAIS FIXOS · ~${data.budget.kpis.opexMonth} / MÊS)`;
+            }
+            const lines = data.budget.opexLines;
+            const colSize = Math.ceil(lines.length / 3) || 1;
+            const cols = [0, 1, 2].map(i => lines.slice(i * colSize, (i + 1) * colSize));
+            opexColsEl.innerHTML = cols.map(col => `
+                <div class="opex-col">
+                    ${col.map(item => `<p>&bull; <strong>${escapeHtml(item.label)}</strong> ${escapeHtml(item.value)}</p>`).join('')}
+                </div>
+            `).join('');
+        }
+    }
+
+    // 10. Contactos & Horários
+    if (data.contacts) {
+        const hubsEl = document.getElementById('contacts-hubs');
+        const hoursEl = document.getElementById('contacts-hours');
+        const netEl = document.getElementById('contacts-net');
+        const channelsEl = document.getElementById('contacts-channels');
+        const policyEl = document.getElementById('contacts-policy');
+
+        if (hubsEl && Array.isArray(data.contacts.hubs)) {
+            hubsEl.innerHTML = `<h4>// POLOS PRINCIPAIS</h4>` + data.contacts.hubs.map(h =>
+                `<p><strong>${escapeHtml(h.label)}</strong> ${escapeHtml(h.value)}</p>`
+            ).join('');
+        }
+        if (hoursEl && Array.isArray(data.contacts.hours)) {
+            hoursEl.innerHTML = `<h4>// HORÁRIO DE FUNCIONAMENTO</h4>` + data.contacts.hours.map(h =>
+                `<p><strong>${escapeHtml(h.label)}</strong> ${escapeHtml(h.value)}</p>`
+            ).join('');
+        }
+        if (netEl && Array.isArray(data.contacts.network)) {
+            netEl.innerHTML = `<h4>// REDE E CONEXÃO</h4>` + data.contacts.network.map(n =>
+                `<p><strong>${escapeHtml(n.label)}</strong> ${n.isCode ? `<code>${escapeHtml(n.value)}</code>` : escapeHtml(n.value)}</p>`
+            ).join('');
+        }
+        if (channelsEl && Array.isArray(data.contacts.channels)) {
+            channelsEl.innerHTML = `<h4>// CANAIS DA COMUNIDADE &amp; CONTACTO</h4>` + data.contacts.channels.map(c =>
+                `<p><strong>${escapeHtml(c.label)}</strong> <code>${escapeHtml(c.value)}</code></p>`
+            ).join('');
+        }
+        if (policyEl && data.contacts.policy) {
+            policyEl.innerHTML = `<h4>// POLÍTICA DE RESPEITO E FOCO</h4><p>${escapeHtml(data.contacts.policy)}</p>`;
+        }
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    hydrateSiteFromData();
     initSteamAnimation();
     initMenu();
     initMerchTabs();
@@ -117,252 +498,16 @@ function initSteamAnimation() {
 /* ==========================================================================
    3. BASE DE DADOS E RENDERIZAÇÃO DO MENU
    ========================================================================== */
-const menuData = [
-    // -------------------------------------------------------------
-    // GRUPO 1: CAFÉS & COLD BREW (Extrações quentes e a frio)
-    // -------------------------------------------------------------
-    {
-        id: "c1",
-        category: "coffee",
-        title: "Café Expresso Simples",
-        price: "€ 0.65",
-        desc: "O clássico café expresso tirado curto ou normal, com crema espessa e sabor equilibrado. Preço acessível para o dia a dia universitário.",
-        badge: "CLÁSSICO",
-        tech: "DOSE: 7g / 9 bar / 25s",
-        img: "assets/menu_expresso_simples.jpg"
-    },
-    {
-        id: "c2",
-        category: "coffee",
-        title: "Terminal Espresso (Single Origin)",
-        price: "€ 0.80",
-        desc: "Lote de café de especialidade arábica moído na hora. Perfil encorpado com acidez equilibrada. Preço estudante/comunidade.",
-        badge: "ESPRESSO",
-        tech: "EXTRACTION: 9 bar / 27s",
-        img: "assets/menu_espresso.jpg"
-    },
-    {
-        id: "c3",
-        category: "coffee",
-        title: "Lo-Fi Flat White (127.0.0.1)",
-        price: "€ 1.60",
-        desc: "Ristretto duplo coberto com microespuma sedosa de leite gordo biológico ou leite de aveia barista.",
-        badge: "LATTE ART",
-        tech: "STEAM_TEMP: 62°C",
-        img: "assets/menu_flatwhite.jpg"
-    },
-    {
-        id: "c4",
-        category: "coffee",
-        title: "Cappuccino de Especialidade",
-        price: "€ 1.70",
-        desc: "Espresso duplo coberto com densa e sedosa camada de microespuma de leite vaporizado, arte latte e leve toque de cacau puro.",
-        badge: "MICROFOAM",
-        tech: "RATIO: 1:1:1 / 65°C",
-        img: "assets/menu_cappuccino.jpg"
-    },
-    {
-        id: "c5",
-        category: "coffee",
-        title: "Cold Brew [DAEMON] 18h",
-        price: "€ 1.90",
-        desc: "Café extraído lentamente em água filtrada a frio. Doce, sedoso, corpo denso sem amargor.",
-        badge: "SLOW BREW",
-        tech: "SLOW_PROCESS: 18 HORAS",
-        img: "assets/menu_coldbrew.jpg"
-    },
-    {
-        id: "c6",
-        category: "coffee",
-        title: "Chemex / V60 Pour Over",
-        price: "€ 2.00",
-        desc: "Método de filtro limpo para destacar as notas florais mais subtis dos nossos micro-lotes.",
-        badge: "SLOW DRIP",
-        tech: "RATIO: 1:16 / 93°C",
-        img: "assets/menu_pourover.jpg"
-    },
-
-    // -------------------------------------------------------------
-    // GRUPO 2: CROISSANTS FOLHADOS (Franceses, doces e salgados)
-    // -------------------------------------------------------------
-    {
-        id: "cr1",
-        category: "croissant",
-        title: "Croissant Artesanal de Manteiga",
-        price: "€ 1.30",
-        desc: "Folhado clássico de receita francesa com manteiga pura, textura exterior ultracrocante e miolo fofo e aerado.",
-        badge: "FOLHADO PURO",
-        tech: "LAMINADO: 27 CAMADAS",
-        img: "assets/menu_croissant.jpg"
-    },
-    {
-        id: "cr2",
-        category: "croissant",
-        title: "Croissant Misto Prensado",
-        price: "€ 2.10",
-        desc: "Croissant folhado francês prensado a quente com queijo derretido a esticar e fiambre de qualidade. Crosta dourada amanteigada.",
-        badge: "HOT CROISSANT",
-        tech: "PRENSADO: 200°C / 2 MIN",
-        img: "assets/menu_croissant_misto.jpg"
-    },
-    {
-        id: "cr3",
-        category: "croissant",
-        title: "Croissant Recheado com Nutella",
-        price: "€ 2.20",
-        desc: "Croissant folhado artesanal com recheio abundante de creme de chocolate e avelã Nutella, fios de chocolate e avelãs tostadas picadas.",
-        badge: "NUTELLA",
-        tech: "CREME: AVELÃ & CACAU",
-        img: "assets/menu_croissant_nutella.jpg"
-    },
-    {
-        id: "cr4",
-        category: "croissant",
-        title: "Croissant de Doce de Maçã & Canela",
-        price: "€ 2.30",
-        desc: "Folhado estaladiço recheado generosamente com compota artesanal de maçã caramelizada em pedaços e canela do Ceilão.",
-        badge: "COMPOTA",
-        tech: "SLOW_COOK: MAÇÃ CARAMELIZADA",
-        img: "assets/menu_croissant_maca.jpg"
-    },
-    {
-        id: "cr5",
-        category: "croissant",
-        title: "Croissant Especial Kinder Bueno",
-        price: "€ 2.50",
-        desc: "Croissant folhado de autor coberto com ganache marmoreada de chocolate branco e de leite, pedaços crocantes de Kinder Bueno e creme de avelã.",
-        badge: "ESPECIAL",
-        tech: "TOPPING: CROCANTE KINDER",
-        img: "assets/menu_croissant_kinder.jpg"
-    },
-
-    // -------------------------------------------------------------
-    // GRUPO 3: PASTELARIA TRADICIONAL & DE AUTOR
-    // -------------------------------------------------------------
-    {
-        id: "p1",
-        category: "pastry",
-        title: "Biscoitos ASCII Cardamomo",
-        price: "€ 1.10",
-        desc: "Dueto de bolachas amanteigadas artesanais carimbadas com caracteres ASCII e canela do Ceilão.",
-        badge: "SNACK",
-        tech: "CRUNCH_LEVEL: 100%",
-        img: "assets/menu_biscoitos.jpg"
-    },
-    {
-        id: "p2",
-        category: "pastry",
-        title: "Brownie Fudge Café & Nozes",
-        price: "€ 1.60",
-        desc: "Chocolate belga 70%, infusão de café expresso e nozes tostadas com textura húmida e rica.",
-        badge: "CHOCOLATE",
-        tech: "CACAO: 70% PUR",
-        img: "assets/menu_brownie.jpg"
-    },
-    {
-        id: "p3",
-        category: "pastry",
-        title: "Pão de Ló Tradicional (Sem Recheio)",
-        price: "€ 1.80",
-        desc: "Massa pura, incrivelmente fofa, leve e arejada, sem qualquer recheio. Receita clássica secular com ovos inteiros, açúcar e farinha.",
-        badge: "ESPECIALIDADE",
-        tech: "BAKED_DAILY: 08h | 14h",
-        img: "assets/especialidade_paodelo.jpg"
-    },
-    {
-        id: "p4",
-        category: "pastry",
-        title: "Mil-Folhas de Café Especial",
-        price: "€ 2.20",
-        desc: "Camadas ultracrocantes caramelizadas com creme pasteleiro de infusão arábica e cacau 80%. Especialidade da casa.",
-        badge: "ASSINATURA",
-        tech: "INFUSÃO: 24h cold-steep",
-        img: "assets/especialidade_milfolhas.jpg"
-    },
-
-    // -------------------------------------------------------------
-    // GRUPO 4: TOSTAS & SALGADOS (Pães de fermentação lenta)
-    // -------------------------------------------------------------
-    {
-        id: "b1",
-        category: "bites",
-        title: "Tosta Mista em Pão Sourdough",
-        price: "€ 2.60",
-        desc: "Pão de fermentação natural tostado na prensa com queijo flamengo derretido e fiambre da perna extra. Manteiga na crosta dourada.",
-        badge: "HOT TOAST",
-        tech: "GRILL_TEMP: 220°C",
-        img: "assets/menu_tosta_mista.jpg"
-    },
-    {
-        id: "b2",
-        category: "bites",
-        title: "Tosta de Atum & Cebola Roxa",
-        price: "€ 3.10",
-        desc: "Pão rústico tostado recheado com pasta cremosa de atum, cebola roxa finamente picada, salsa fresca e queijo gratinado na borda.",
-        badge: "SPECIAL BITE",
-        tech: "SERVIDO: QUENTE",
-        img: "assets/menu_tosta_atum.jpg"
-    },
-    {
-        id: "b3",
-        category: "bites",
-        title: "Tosta de Frango Grelhado & Ervas",
-        price: "€ 3.20",
-        desc: "Pão rústico artesanal com frango desfiado suculento marinado em ervas finas, queijo ligeiramente derretido, rúcula fresca e azeite virgem.",
-        badge: "PROTEIN",
-        tech: "MARINADA: 12H ERVAS",
-        img: "assets/menu_tosta_frango.jpg"
-    },
-    {
-        id: "b4",
-        category: "bites",
-        title: "Tosta Hacker Sourdough & Avocado",
-        price: "€ 3.60",
-        desc: "Pão de fermentação lenta de 48h, pasta de abacate fresco, dukkah artesanal e azeite virgem transmontano.",
-        badge: "LIGHT MEAL",
-        tech: "FERMENTAÇÃO: 48 HORAS",
-        img: "assets/menu_tosta.jpg"
-    },
-    {
-        id: "b5",
-        category: "bites",
-        title: "Sandwich Focaccia & Queijo da Serra",
-        price: "€ 3.80",
-        desc: "Focaccia de alecrim grelhada com queijo da Serra curado, rúcula selvagem e pasta de tomate seco.",
-        badge: "HOT TOAST",
-        tech: "SERVIDO: QUENTE",
-        img: "assets/menu_focaccia.jpg"
-    },
-
-    // -------------------------------------------------------------
-    // GRUPO 5: CHÁS & MATCHA CERIMONIAL
-    // -------------------------------------------------------------
-    {
-        id: "t1",
-        category: "tea",
-        title: "Earl Grey & Lavanda [ROOT]",
-        price: "€ 1.40",
-        desc: "Chá preto encorpado perfumado com óleo natural de bergamota da Calábria e botões de alfazema.",
-        badge: "INFUSÃO",
-        tech: "STEEP_TIME: 4 MIN",
-        img: "assets/menu_earlgrey.jpg"
-    },
-    {
-        id: "t2",
-        category: "tea",
-        title: "Matcha Matrix Cerimonial",
-        price: "€ 2.40",
-        desc: "Matcha biológico de Uji batido com chasen tradicional e servido com leite de aveia aveludado.",
-        badge: "UJI JAPAN",
-        tech: "ANTIOXIDANT: MAX",
-        img: "assets/menu_matcha.jpg"
-    }
-];
-
 function initMenu() {
     const grid = document.getElementById('menu-items-grid');
     const tabs = document.querySelectorAll('.menu-tab-btn');
     if (!grid) return;
+
+    const menuData = (getSiteData().menu) || [];
+    const allTab = document.querySelector('.menu-tab-btn[data-category="all"]');
+    if (allTab) {
+        allTab.textContent = `Todos os Sabores (${menuData.length})`;
+    }
 
     function renderItems(filter = 'all') {
         grid.innerHTML = '';
@@ -375,17 +520,17 @@ function initMenu() {
             card.className = 'menu-card';
             card.innerHTML = `
                 <div class="menu-thumb-box">
-                    <img src="${item.img}" alt="${item.title}" class="menu-thumb-img" loading="lazy" decoding="async">
+                    <img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" class="menu-thumb-img" loading="lazy" decoding="async">
                 </div>
                 <div class="menu-card-body">
                     <div class="menu-card-top">
-                        <h4 class="menu-item-title">${item.title}</h4>
-                        <span class="menu-item-price">${item.price}</span>
+                        <h4 class="menu-item-title">${escapeHtml(item.title)}</h4>
+                        <span class="menu-item-price">${escapeHtml(item.price)}</span>
                     </div>
-                    <p class="menu-item-desc">${item.desc}</p>
+                    <p class="menu-item-desc">${escapeHtml(item.desc)}</p>
                     <div class="menu-card-bottom">
-                        <span class="item-badge">&gt; ${item.badge}</span>
-                        <span class="item-tech-note">${item.tech}</span>
+                        <span class="item-badge">&gt; ${escapeHtml(item.badge)}</span>
+                        <span class="item-tech-note">${escapeHtml(item.tech)}</span>
                     </div>
                 </div>
             `;
@@ -455,93 +600,66 @@ function initTerminal() {
         },
         bunker: () => commandRegistry.bastidores(),
         spaces: () => {
-            return `=== ARQUITETURA & VISUAL DOS ESPAÇOS PLAN B ===<br>
-[01] <strong>BALCÃO DE CAFÉ & PASTELARIA</strong>: Nogueira maciça, latão, La Marzocco Linea PB e vitrine doce.<br>
-[02] <strong>HACKER WORKSTATIONS</strong>: Monitores 4K foscos, teclados mecânicos compactos e tomadas USB-C PD 100W.<br>
-[03] <strong>LO-FI VINYL &amp; READING LOUNGE</strong>: Poltronas em couro conhaque, biblioteca de mangá e literatura policial, gira-discos Pro-Ject, fones Sennheiser e ecrã CRT âmbar.<br>
-[04] <strong>BASTIDORES (BUNKER)</strong>: Estilo industrial & street, betão cru, War Room Red Team, bancada maker e racks de servidores.`;
+            const spaces = getSiteData().spaces || [];
+            return `=== ARQUITETURA & VISUAL DOS ESPAÇOS PLAN B ===<br>` +
+                spaces.map((s, idx) => `[0${idx + 1}] <strong>${escapeHtml(s.title)}</strong>: ${escapeHtml(s.desc.slice(0, 110))}...`).join('<br>') +
+                `<br>[BUNKER] <strong>BASTIDORES</strong>: Estilo industrial & street, betão cru, War Room Red Team, bancada maker e racks de servidores.`;
         },
         visual: () => commandRegistry.spaces(),
         specials: () => {
-            return `=== DUAS GRANDES ESPECIALIDADES DO PLAN B ===<br>
-[01] <strong>PÃO DE LÓ TRADICIONAL (SEM RECHEIO)</strong> (€ 4.20)<br>
-     Receita clássica secular, massa pura, fofa, leve e arejada, sem recheio.<br>
-[02] <strong>MIL-FOLHAS DE CAFÉ DE ESPECIALIDADE</strong> (€ 4.80)<br>
-     Massa folhada caramelizada estaladiça com creme pasteleiro de café Arábica 24h e cacau puro.`;
+            const specs = getSiteData().specialties || [];
+            return `=== GRANDES ESPECIALIDADES DO PLAN B ===<br>` +
+                specs.map((s, idx) => `[0${idx + 1}] <strong>${escapeHtml(s.title)}</strong> (${escapeHtml(s.price)})<br>     ${escapeHtml(s.desc)}`).join('<br>');
         },
         paodelo: () => {
             return `[DOCE_01] <strong>PÃO DE LÓ TRADICIONAL (SEM RECHEIO)</strong><br>
 Ingredientes: Ovos inteiros bem batidos, açúcar fino e farinha de trigo peneirada. Sem recheio nem cremes.<br>
 Ponto: Massa extremamente leve, fofa, arejada e dourada à moda tradicional.<br>
-Harmonização ideal: Expresso duplo etíope ou Flat White quente.`;
+Harmonização ideal: Expresso Origem Única ou Veludo Flat White quente.`;
         },
         milfolhas: () => {
-            return `[DOCE_02] <strong>MIL-FOLHAS DE CAFÉ</strong><br>
-Ingredientes: Folhado com manteiga DOP dos Açores, infusão a frio de café Bourbon Vermelho, vagem de baunilha.<br>
+            return `[DOCE_02] <strong>MIL-FOLHAS DE CAFÉ BOURBON</strong><br>
+Ingredientes: Folhado com manteiga DOP dos Açores, infusão a frio de café Bourbon Vermelho, cacau 80%.<br>
 Ponto: Máxima crocância e creme aveludado sem excesso de açúcar.<br>
-Harmonização ideal: Cold brew de 18 horas ou Chemex.`;
+Harmonização ideal: Cold Brew Meia-Noite (18h) ou Filtro de Autor.`;
         },
         merch: () => {
-            return `--- CATÁLOGO OFICIAL DE MERCHANDISING PLAN B (15 ITENS) ---<br>
-&bull; <strong>Hoodies 450 gsm:</strong> Castanho Torrado &middot; Preto Obsidiana (€ 34.00)<br>
-&bull; <strong>T-Shirts 240 gsm:</strong> HTTP 418 Teapot &middot; Stack Overflow (€ 16.00)<br>
-&bull; <strong>Cerâmica Artesanal:</strong> Caneca "Spec Brew" Barcelos 350ml (€ 9.50)<br>
-&bull; <strong>Desk Mat XXL:</strong> Terminal Grid 900x400 (Vista interativa: limpo vs com setup) (€ 18.00)<br>
-&bull; <strong>Tech & Audio:</strong> Teclado Mecânico Hot-Swap (€ 120.00) &middot; Auscultadores Lo-Fi (€ 85.00)<br>
-&bull; <strong>Pins & Broches:</strong> Pack Café & Lo-Fi &middot; Pack Hacker Edition (€ 14.00)<br>
-&bull; <strong>Papelaria & Leituras:</strong> Caderno Linho &middot; Lab Notes Dark &middot; Livro "Sobrevivência Tecnológica & Foco" (€ 18 - € 22)<br>
-&bull; <strong>Autocolantes Vinil Mate:</strong> Pack Café &middot; Pack Hacker Terminal (€ 6.00)`;
+            const merch = getSiteData().merch || [];
+            return `--- CATÁLOGO OFICIAL DE MERCHANDISING PLAN B (${merch.length} ITENS) ---<br>` +
+                merch.slice(0, 10).map(m => `&bull; <strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.price)})`).join('<br>') +
+                (merch.length > 10 ? `<br>... e mais ${merch.length - 10} artigos na secção Merchandising.` : '');
         },
         covilha: () => {
-            return `=== PLAN B // POLO COVILHÃ (UBI TECH HUB) ===<br>
-[01] <strong>PÓLO I UBI / MARQUÊS D'ÁVILA</strong> (€ 750/mês &middot; 160 m²)<br>
-     Em frente à Reitoria e Dep. de Informática da UBI.<br>
-     Paredes de cantaria de granito, pé-direito alto, chaminé desobstruída.<br>
-     Contrato: 3-5 anos &middot; Caução: 2 meses (€ 1.500) &middot; 3 meses de carência.<br>
-     &gt; <a href="https://maps.google.com/?q=Rua+Marqu%C3%AAs+d%27%C3%81vila+e+Bolama+Covilh%C3%A3" target="_blank" style="color:var(--amber-bright);">[📍 Ver no Google Maps]</a><br>
-[02] <strong>COMPLEXO DA GOLDRA / AV. UNIVERSIDADE</strong> (€ 850/mês &middot; 180 m²)<br>
-     Junto ao elevador da Goldra e residências da UBI.<br>
-     Montra panorâmica sobre o vale da serra, estacionamento amplo.<br>
-     &gt; <a href="https://maps.google.com/?q=Avenida+da+Universidade+Elevador+da+Goldra+Covilh%C3%A3" target="_blank" style="color:var(--amber-bright);">[📍 Ver no Google Maps]</a><br>
-<strong>Vantagem estratégica na Covilhã:</strong> Rendas 65% mais baixas que Porto/Lisboa, invernos com neve na serra que criam enorme procura por café quente e pão de ló morno, e milhares de futuros engenheiros de software da UBI!`;
+            const covLocs = (getSiteData().locations || []).filter(l => l.city === 'COVILHÃ');
+            return `=== PLAN B // POLO COVILHÃ (UBI TECH HUB) ===<br>` +
+                covLocs.map((l, i) => `[0${i + 1}] <strong>${escapeHtml(l.title)}</strong> (${escapeHtml(l.rentPrice)}/mês &middot; ${escapeHtml(l.cardArea || l.area)})<br>     Obras est.: ${escapeHtml(l.renovationCost)}<br>     &gt; <a href="${escapeHtml(l.mapsUrl)}" target="_blank" style="color:var(--amber-bright);">[📍 Ver no Google Maps]</a>`).join('<br>');
         },
         locations: () => {
-            return `--- ESTUDO DE LOCALIZAÇÕES PARA ALUGUER ---<br>
-[COVILHÃ] <strong>Pólo I UBI</strong>: 160 m² &middot; € 750/mês &middot; <a href="https://maps.google.com/?q=Rua+Marqu%C3%AAs+d%27%C3%81vila+e+Bolama+Covilh%C3%A3" target="_blank" style="color:var(--amber-bright);">[📍 Maps]</a><br>
-[COVILHÃ] <strong>Goldra / UBI</strong>: 180 m² &middot; € 850/mês &middot; <a href="https://maps.google.com/?q=Avenida+da+Universidade+Elevador+da+Goldra+Covilh%C3%A3" target="_blank" style="color:var(--amber-bright);">[📍 Maps]</a><br>
-[PORTO] <strong>Bonfim / 24 de Agosto</strong>: 165 m² &middot; € 2.100/mês &middot; <a href="https://maps.google.com/?q=Rua+do+Bonfim+Campo+24+de+Agosto+Porto" target="_blank" style="color:var(--amber-bright);">[📍 Maps]</a><br>
-[PORTO] <strong>Asprela (FEUP/ISEP)</strong>: 160 m² &middot; € 1.950/mês &middot; <a href="https://maps.google.com/?q=Rua+Dr.+Roberto+Frias+Paranhos+Porto" target="_blank" style="color:var(--amber-bright);">[📍 Maps]</a><br>
-[LISBOA] <strong>Hub Beato / Marvila</strong>: 180 m² &middot; € 3.200/mês &middot; <a href="https://maps.google.com/?q=Hub+Criativo+do+Beato+Rua+da+Manuten%C3%A7%C3%A3o+Lisboa" target="_blank" style="color:var(--amber-bright);">[📍 Maps]</a>`;
+            const locs = getSiteData().locations || [];
+            return `--- ESTUDO DE LOCALIZAÇÕES PARA ALUGUER (${locs.length}) ---<br>` +
+                locs.map(l => `[${escapeHtml(l.city)}] <strong>${escapeHtml(l.title)}</strong>: ${escapeHtml(l.cardArea || l.area)} &middot; ${escapeHtml(l.rentRange || l.rentPrice)}/mês &middot; Obras: ${escapeHtml(l.renovationCost)} &middot; <a href="${escapeHtml(l.mapsUrl)}" target="_blank" style="color:var(--amber-bright);">[📍 Maps]</a>`).join('<br>');
         },
         locais: () => commandRegistry.locations(),
         budget: () => {
-            return `--- AUDITORIA DE INVESTIMENTO (CAPEX ESPAÇO 150m²) ---<br>
-1. Obras, Fit-Out & Acústica Nogueira : € 39.700<br>
-2. Cafetaria Especialidade (La Marzocco): € 31.790<br>
-3. Infraestrutura Tech & Monitores 4K  : € 24.480<br>
-4. Mobiliário Lo-Fi & Sofás Couro     : € 21.040<br>
-5. Stock Inicial, Embalagens & Merch   : € 10.150<br>
-6. Fundo de Reserva / Contingência     : € 10.170<br>
--------------------------------------------------<br>
-<strong>TOTAL CAPEX: € 137.330</strong> | OpEx Mensal: ~€ 10.520/mês | Payback: 18-24 meses`;
+            const b = getSiteData().budget;
+            if (!b) return '';
+            const total = (b.capexRows || []).reduce((acc, r) => acc + (Number(r.value) || 0), 0);
+            return `--- AUDITORIA DE INVESTIMENTO (CAPEX ESPAÇO 150m²) ---<br>` +
+                (b.capexRows || []).map(r => `${escapeHtml(r.category)}: ${formatEuroInt(r.value)}`).join('<br>') +
+                `<br>-------------------------------------------------<br>` +
+                `<strong>TOTAL CAPEX: ${formatEuroInt(total)}</strong> | OpEx Mensal: ${escapeHtml(b.kpis?.opexMonth || '€ 7.450')}/mês | Payback: ${escapeHtml(b.kpis?.payback || '12 - 16 M')}`;
         },
         orcamento: () => commandRegistry.budget(),
         capex: () => commandRegistry.budget(),
         menu: () => {
-            return `--- CARTA RÁPIDA PLAN B ---<br>
-&bull; Terminal Espresso: € 1.80 | Cold Brew 18h: € 3.60<br>
-&bull; Lo-Fi Flat White: € 3.20 | Matcha Matrix: € 4.00<br>
-&bull; Pão de Ló Artesanal: € 4.20 | Mil-Folhas de Café: € 4.80<br>
-&bull; Tosta Sourdough &amp; Avocado: € 6.50 | Biscoitos ASCII: € 2.50`;
+            const items = getSiteData().menu || [];
+            return `--- CARTA RÁPIDA PLAN B (${items.length} ITENS) ---<br>` +
+                items.slice(0, 12).map(i => `&bull; <strong>${escapeHtml(i.title)}</strong>: ${escapeHtml(i.price)}`).join('<br>');
         },
         events: () => {
-            return `=== EVENTOS & PARCERIAS DA COMUNIDADE PLAN B ===<br>
-[01] <strong>INDIE GAME JAM 48H (Plan B &times; Lab de Jogos)</strong><br>
-     Maratona trimestral de criação de jogos com mentoria do Lab de Jogos, café de especialidade e Pão de Ló.<br>
-[02] <strong>HACKATHON DE SEGURANÇA (Plan B &times; SinsLab)</strong><br>
-     Desafio CTF &amp; segurança ofensiva/defensiva em VLAN isolada em parceria oficial com o SinsLab.<br>
-[03] <strong>SERÕES DE MANGÁ, POLICIAS &amp; LO-FI</strong><br>
-     Clube quinzenal de leitura no Reading Lounge com acervo dedicado de mangá e romances policiais.`;
+            const events = getSiteData().events || [];
+            return `=== EVENTOS & PARCERIAS DA COMUNIDADE PLAN B ===<br>` +
+                events.map((ev, i) => `[0${i + 1}] <strong>${escapeHtml(ev.title)}</strong> (${escapeHtml(ev.periodicity)})<br>     ${escapeHtml(ev.desc)}`).join('<br>');
         },
         eventos: () => commandRegistry.events(),
         wifi: () => {
