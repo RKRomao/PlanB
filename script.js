@@ -35,6 +35,218 @@ function getSiteData() {
     return base;
 }
 
+let FINANCE_DATA = null;
+
+async function loadFinanceData() {
+    if (FINANCE_DATA) return FINANCE_DATA;
+    try {
+        const local = localStorage.getItem('planb_finance_override');
+        if (local) {
+            const parsed = JSON.parse(local);
+            if (parsed && typeof parsed === 'object' && parsed.scenarios) {
+                FINANCE_DATA = parsed;
+                window.PLANB_FINANCE_DATA = FINANCE_DATA;
+                return FINANCE_DATA;
+            }
+        }
+    } catch (e) { /* ignore local override */ }
+    try {
+        const res = await fetch('finance-data.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        FINANCE_DATA = await res.json();
+        window.PLANB_FINANCE_DATA = FINANCE_DATA;
+        return FINANCE_DATA;
+    } catch (e) {
+        console.warn('PLAN B: finance-data.json não carregado, a usar valores estáticos.', e);
+        return null;
+    }
+}
+
+function eur(n, digits) {
+    if (n === null || n === undefined || isNaN(Number(n))) return '—';
+    const v = Number(n);
+    const d = digits !== undefined ? digits : (Math.abs(v) >= 1000 ? 0 : 2);
+    const parts = v.toFixed(d).split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return '€ ' + (d > 0 ? parts[0] + ',' + parts[1] : parts[0]);
+}
+
+function formatPayback(s) {
+    if (!s) return '—';
+    if (s.paybackMonth) return s.paybackMonth + ' M';
+    if (s.paybackMonthExtended) return '~' + s.paybackMonthExtended + ' M';
+    return '> 24 M';
+}
+
+function scenarioMeta(id) {
+    const map = {
+        'custo-empresa-rampa': {
+            assumption: 'fundadores mês 1 · restante equipa mês 4 · TSU 23,75%',
+            note: 'Cenário base: custo real de empregador (bruto + 13.º/14.º + TSU 23,75%) com rampa de equipa — 2 fundadores desde o mês 1, restante equipa a partir do mês 4. Sem salários retirados nos primeiros 3 meses, exceto fundadores. O valor de OpEx mostrado é o regime estabilizado (mês 4+).',
+        },
+        'custo-empresa': {
+            assumption: '6 pessoas desde o mês 1 · TSU 23,75% · 13.º/14.º incluídos',
+            note: 'Cenário conservador: equipa completa desde a abertura, ao custo real de empregador. Mostra a pressão de tesouraria se não houver rampa.',
+        },
+        'sheet': {
+            assumption: 'salários líquidos · insumos fixos €1.800/mês · 6 desde mês 1',
+            note: 'Modelo tal como na folha: salários líquidos (sem TSU/13.º) e insumos como custo fixo mensal. Útil para comparar com a sheet; subestima o custo real de empregador e assume matéria-prima fixa.',
+        },
+        'alt-cafe-rampa': {
+            assumption: 'sem workspace/bunker · CapEx 50.240 € · rampa de equipa',
+            note: 'Cenário alternativo da sheet: apenas Café & Zona de Leitura (sem bunker/workstations/maker). Mantém a mesma rampa de equipa e custo real de empregador.',
+        },
+    };
+    return map[id] || { assumption: '', note: '' };
+}
+
+function renderFinanceScenario(finance, scenarioId) {
+    if (!finance || !Array.isArray(finance.scenarios && finance.scenarios.list)) return;
+    const s = finance.scenarios.list.find(x => x.id === scenarioId) || finance.scenarios.list[0];
+    if (!s) return;
+
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const avgRevenue = Math.round((finance.model.projection.months.reduce((a,m)=>a + (m.totalRevenue||0), 0)) / finance.model.projection.months.length);
+    const avgCons = Math.round((finance.model.projection.months.reduce((a,m)=>a + (m.consumosDay||0), 0)) / finance.model.projection.months.length);
+
+    set('kpi-capex', eur(s.capex, 0));
+    set('kpi-capex-sub', (s.capex === 50240 ? 'Apenas café & leitura · com contingência 8%' : 'Covilhã · com contingência 8%'));
+    set('kpi-opex', eur(Math.round(s.opexRunRate), 0));
+    set('kpi-opex-sub', s.id === 'sheet' ? 'rubricas + salários líquidos (sheet)' : 'fixo + equipa (regime estabilizado)');
+    set('kpi-revenue', eur(avgRevenue, 0));
+    set('kpi-revenue-sub', `média anual · ${avgCons} consumos/dia`);
+    set('kpi-payback', formatPayback(s));
+    set('kpi-payback-sub', `break-even: ${Math.round(s.breakEvenConsumosDay)} consumos/dia`);
+
+    const meta = scenarioMeta(s.id);
+    set('scenario-assumption', meta.assumption);
+    set('scenario-note', meta.note);
+
+    // OpEx breakdown
+    const opexTitle = document.getElementById('opex-title');
+    if (opexTitle) {
+        const label = s.id === 'sheet' ? 'MODELO SHEET' : 'REGIME ESTABILIZADO';
+        opexTitle.innerHTML = `// DETALHE DO OPEX MENSAL (${label} · ~${eur(Math.round(s.opexRunRate), 0)} / MÊS)`;
+    }
+    set('opex-be', `~${Math.round(s.breakEvenConsumosDay)} consumos / dia`);
+
+    const opexCols = document.getElementById('opex-cols');
+    if (opexCols) {
+        if (s.id === 'sheet') {
+            opexCols.innerHTML = `
+                <div class="opex-col">
+                    <p>&bull; <strong>Renda comercial (Covilhã):</strong> € 750 / mês</p>
+                    <p>&bull; <strong>Eletricidade &amp; Água:</strong> € 600 / mês</p>
+                    <p>&bull; <strong>Fibra Ótica 10G:</strong> € 180 / mês</p>
+                </div>
+                <div class="opex-col">
+                    <p>&bull; <strong>Insumos (fixo no modelo):</strong> € 1.800 / mês</p>
+                    <p>&bull; <strong>Software POS &amp; Contab.:</strong> € 320 / mês</p>
+                    <p>&bull; <strong>Salários líquidos (6 pessoas):</strong> € 2.789 / mês</p>
+                </div>
+                <div class="opex-col">
+                    <p>&bull; <strong>Break-Even Diário:</strong> <span id="opex-be">~${Math.round(s.breakEvenConsumosDay)} consumos / dia</span></p>
+                    <p>&bull; <strong>Nota:</strong> não inclui TSU 23,75% nem subsídios (13.º/14.º)</p>
+                    <p>&bull; <strong>Margem ano 1:</strong> ${eur(s.marginYear1, 0)}</p>
+                </div>`;
+        } else {
+            const ramp = s.id.includes('rampa');
+            const staffNow = ramp ? '€ 2.590 / mês (2 fundadores, meses 1–3)' : '€ 6.442 / mês (desde mês 1)';
+            const staffLater = ramp ? '€ 6.442 / mês (6 pessoas, mês 4+)' : '€ 6.442 / mês (6 pessoas)';
+            opexCols.innerHTML = `
+                <div class="opex-col">
+                    <p>&bull; <strong>Renda comercial (Covilhã):</strong> € 750 / mês</p>
+                    <p>&bull; <strong>Eletricidade &amp; Água:</strong> € 600 / mês</p>
+                    <p>&bull; <strong>Fibra Ótica 10G:</strong> € 180 / mês</p>
+                </div>
+                <div class="opex-col">
+                    <p>&bull; <strong>Software POS &amp; Contab.:</strong> € 320 / mês</p>
+                    <p>&bull; <strong>Equipa (regime estabilizado):</strong> ${staffLater}</p>
+                    <p>&bull; <strong>${ramp ? 'Rampa meses 1–3:' : 'Sem rampa:'}</strong> ${staffNow}</p>
+                </div>
+                <div class="opex-col">
+                    <p>&bull; <strong>Matéria-prima (COGS variável):</strong> ~€ 0,71 / consumo</p>
+                    <p>&bull; <strong>Break-Even Diário:</strong> <span id="opex-be">~${Math.round(s.breakEvenConsumosDay)} consumos / dia</span></p>
+                    <p>&bull; <strong>Margem ano 1:</strong> ${eur(s.marginYear1, 0)} · caixa fim: ${eur(s.endCumulative, 0)}</p>
+                </div>`;
+        }
+    }
+
+    // CapEx table / totais
+    const totalTag = document.getElementById('budget-total-tag');
+    const totalCell = document.getElementById('budget-total-cell');
+    if (totalTag) totalTag.textContent = s.capex === 50240
+        ? `CAPEX ARRANQUE (COVILHÃ · SÓ CAFÉ): ${eur(s.capex,0)}`
+        : `CAPEX ARRANQUE (COVILHÃ · PLANO COMPLETO): ${eur(s.capex,0)}`;
+    if (totalCell) totalCell.textContent = eur(s.capex, 0);
+
+    const tbody = document.getElementById('budget-tbody');
+    if (tbody && Array.isArray(finance.capex && finance.capex.lots)) {
+        const isAlt = s.id === 'alt-cafe-rampa';
+        let rows;
+        if (isAlt && Array.isArray(finance.alternative && finance.alternative.capex)) {
+            const altLots = finance.alternative.capex.filter(r => !/subtotal|total geral/i.test(r.name));
+            rows = altLots.map(r => ({
+                category: r.name,
+                value: r.cafeOnly,
+                note: `Plano completo: ${eur(r.fullPlan,0)} · poupança: ${eur(r.savings,0)}`
+            }));
+            const direct = rows.reduce((a,r)=>a + (Number(r.value)||0), 0);
+            const contingency = Math.round((s.capex - direct) * 100) / 100;
+            if (contingency > 0.01) rows.push({
+                category: 'Fundo de contingência (8%)',
+                value: contingency,
+                note: 'Reserva de tesouraria para imprevistos de obra/arranque.'
+            });
+        } else {
+            rows = finance.capex.lots.map(r => ({
+                category: r.name,
+                value: r.covilha,
+                note: `Referência Porto/Lisboa: ${eur(r.porto,0)} · ${r.notes || ''}`
+            }));
+            const cont = finance.capex.contingency;
+            if (cont && cont.covilha) rows.push({
+                category: cont.name,
+                value: cont.covilha,
+                note: cont.notes || 'Reserva de tesouraria para imprevistos de obra/arranque.'
+            });
+        }
+        const total = s.capex;
+        tbody.innerHTML = rows.map(r => {
+            const pct = total ? ((Number(r.value)||0) / total * 100) : 0;
+            const pctStr = pct.toFixed(1).replace('.', ',') + '%';
+            return `
+            <tr>
+                <td><strong>${escapeHtml(r.category)}</strong></td>
+                <td>${escapeHtml(r.note || '')}</td>
+                <td class="cost-num">${eur(r.value, 0)}</td>
+                <td class="pct-num">${pctStr}</td>
+            </tr>`;
+        }).join('');
+        if (totalCell) totalCell.textContent = eur(total, 0);
+        if (totalTag) totalTag.textContent = isAlt
+            ? `CAPEX ARRANQUE (COVILHÃ · SÓ CAFÉ): ${eur(total,0)}`
+            : `CAPEX ARRANQUE (COVILHÃ · PLANO COMPLETO): ${eur(total,0)}`;
+    }
+
+    // active pill
+    document.querySelectorAll('.scenario-pill[data-scenario]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.scenario === s.id);
+        btn.setAttribute('aria-pressed', String(btn.dataset.scenario === s.id));
+    });
+}
+
+function initFinanceScenarios() {
+    loadFinanceData().then(finance => {
+        if (!finance) return;
+        const def = (finance.scenarios && finance.scenarios.default) || 'custo-empresa-rampa';
+        renderFinanceScenario(finance, def);
+        document.querySelectorAll('.scenario-pill[data-scenario]').forEach(btn => {
+            btn.addEventListener('click', () => renderFinanceScenario(finance, btn.dataset.scenario));
+        });
+    });
+}
+
 function hydrateSiteFromData() {
     const data = getSiteData();
     if (!data || !data.menu) return;
@@ -282,8 +494,8 @@ function hydrateSiteFromData() {
         }).join('');
     }
 
-    // 9. Orçamento CapEx & OpEx
-    if (data.budget) {
+    // 9. Orçamento CapEx & OpEx (fallback estático; substituído por finance-data.json quando disponível)
+    if (data.budget && !window.PLANB_FINANCE_DATA) {
         const kpisEl = document.getElementById('budget-kpis');
         if (kpisEl && data.budget.kpis) {
             const k = data.budget.kpis;
@@ -386,6 +598,7 @@ function hydrateSiteFromData() {
 
 document.addEventListener('DOMContentLoaded', () => {
     hydrateSiteFromData();
+    initFinanceScenarios();
     initSteamAnimation();
     initMenu();
     initMerchTabs();

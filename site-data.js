@@ -6,7 +6,7 @@
 window.PLANB_DEFAULT_DATA = {
     meta: {
         // Hash SHA-256 da password inicial do editor (alterável dentro de editor.html)
-        adminPasswordHash: "7f87c36b4f69f4afb5bf4decabbd57e8a701628d286449db668c802fbcb6bab3",
+        adminPasswordHash: "4d716b7790465548cf3c10a04f7435ec7e11e75c7c8d11d6e0ff03e4ce0384e1",
         githubOwner: "RKRomao",
         githubRepo: "PlanB",
         githubBranch: "main"

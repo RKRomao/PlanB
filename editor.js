@@ -9,9 +9,13 @@
     const CMS_STORAGE_KEY = 'planb_cms_override';
     const AUTH_SESSION_KEY = 'planb_editor_auth_ok';
     const GH_TOKEN_KEY = 'planb_editor_gh_token';
+    const SHEET_URL_KEY = 'planb_editor_sheet_webapp_url';
+    const FINANCE_STORAGE_KEY = 'planb_finance_override';
     const DEFAULT_FALLBACK_HASH = '7f87c36b4f69f4afb5bf4decabbd57e8a701628d286449db668c802fbcb6bab3';
 
     let workingData = null;
+    let financeData = null;
+    let financeDirty = false;
     let activeTab = 'hero';
     let isDirty = false;
 
@@ -60,11 +64,35 @@
                 const parsed = JSON.parse(override);
                 if (parsed && typeof parsed === 'object') {
                     workingData = Object.assign({}, base, parsed);
-                    return;
+                } else {
+                    workingData = base;
                 }
+            } else {
+                workingData = base;
+            }
+        } catch (e) { workingData = base; }
+
+        try {
+            const fov = localStorage.getItem(FINANCE_STORAGE_KEY);
+            if (fov) {
+                const p = JSON.parse(fov);
+                if (p && typeof p === 'object') financeData = p;
             }
         } catch (e) { }
-        workingData = base;
+    }
+
+    async function loadFinanceData() {
+        if (financeData) return financeData;
+        try {
+            const res = await fetch('finance-data.json', { cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            financeData = await res.json();
+            return financeData;
+        } catch (e) {
+            console.warn('PLAN B editor: finance-data.json não carregado.', e);
+            financeData = financeData || null;
+            return financeData;
+        }
     }
 
     function getActiveHash() {
@@ -129,6 +157,121 @@
         const dl = document.getElementById('planb-assets-list');
         if (!dl || !Array.isArray(workingData.availableAssets)) return;
         dl.innerHTML = workingData.availableAssets.map(a => `<option value="${esc(a)}">`).join('');
+    }
+
+    /* ======================================================================
+       FINANCE MODEL (finance-data.json) — fonte do #orcamento
+       ====================================================================== */
+    const FINANCE_DEFAULTS = {
+        tsu: 0.2375,
+        extrasVarShare: 0.15,
+        foundersOnlyMonths: 3,
+    };
+
+    function num(v) {
+        if (v === null || v === undefined || v === '') return 0;
+        const n = Number(String(v).replace(/[€\s]/g, '').replace(/\./g, '').replace(',', '.'));
+        return Number.isFinite(n) ? n : 0;
+    }
+    function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+
+    function recalcFinanceScenarios() {
+        if (!financeData) return;
+        const a = (financeData.scenarios && financeData.scenarios.assumptions) || {};
+        const tsu = a.tsu ?? FINANCE_DEFAULTS.tsu;
+        const evs = a.extrasVarShare ?? FINANCE_DEFAULTS.extrasVarShare;
+        const rampMonths = a.foundersOnlyMonths ?? FINANCE_DEFAULTS.foundersOnlyMonths;
+        const ticket = num(a.ticketMedio) || 2.9;
+        const days = num(a.diasOperacaoMes) || 26;
+        const extras = num(a.extrasMes);
+        const fixedNonStaff = num(a.fixedNonStaff);
+        const insumos = num(a.insumosFixos);
+        const cogs = num(a.cogsPerConsumo);
+        const capexCovilha = num(a.capexCovilha) || 62400;
+        const capexAlt = num(a.capexCafeOnly) || 50240;
+        const staffNet = num(a.staffNet);
+        const staffEmployer = num(a.staffEmployer);
+        const foundersEmployer = num(a.foundersEmployer);
+        const months = (financeData.model && financeData.model.projection && financeData.model.projection.months) || [];
+        const altMonths = (financeData.alternative && financeData.alternative.projection && financeData.alternative.projection.months) || months;
+
+        function calc(sid, label, ms, capex, fixed, cogsPer, staffFn) {
+            let cumulative = -capex;
+            let payback = null;
+            const rows = ms.map((m, idx) => {
+                const i = idx + 1;
+                const cons = Number(m.consumosDay) || 0;
+                const cafe = cons * ticket * days;
+                const cogsVal = cogsPer * cons * days;
+                const varExtras = extras * evs;
+                const staff = staffFn(i);
+                const margin = cafe + extras - cogsVal - varExtras - fixed - staff;
+                cumulative += margin;
+                if (payback === null && cumulative >= 0) payback = i;
+                return { month: m.month, consumosDay: round2(cons), cafeRevenue: round2(cafe), extras: round2(extras), cogs: round2(cogsVal), varExtras: round2(varExtras), fixed: round2(fixed), staff: round2(staff), margin: round2(margin), cumulative: round2(cumulative) };
+            });
+            const staffLast = staffFn(ms.length || 12);
+            const fixedRun = fixed + staffLast;
+            const be = (ticket > cogsPer) ? fixedRun / ((ticket - cogsPer) * days) : null;
+            const marginYear = round2(rows.reduce((s, r) => s + r.margin, 0));
+            const avg = rows.length ? marginYear / rows.length : 0;
+            let paybackExtended = null;
+            if (payback === null && cumulative < 0 && rows.length) {
+                const tail = rows.slice(-9).map(r => r.margin);
+                const avgTail = tail.reduce((s, v) => s + v, 0) / tail.length;
+                if (avgTail > 0) paybackExtended = rows.length + Math.ceil(-cumulative / avgTail);
+            }
+            return { id: sid, label, capex, opexRunRate: round2(fixedRun), breakEvenConsumosDay: be ? round2(be) : null, marginYear1: marginYear, avgMarginMonth: round2(avg), paybackMonth: payback, paybackMonthExtended: paybackExtended, simplePaybackMonths: avg > 0 ? round2(capex / avg) : null, endCumulative: round2(cumulative), months: rows };
+        }
+
+        const staffNetFn = () => staffNet;
+        const staffEmpFn = () => staffEmployer;
+        const staffRampFn = (i) => i <= rampMonths ? foundersEmployer : staffEmployer;
+        const list = [
+            calc('sheet', 'Sheet atual (líquidos, insumos fixos, 6 desde mês 1)', months, capexCovilha, fixedNonStaff + insumos, 0, staffNetFn),
+            calc('break-even-coerente', 'Líquidos, mas insumos como custo variável (COGS da carta)', months, capexCovilha, fixedNonStaff, cogs, staffNetFn),
+            calc('custo-empresa', 'Custo empresa (TSU 23,75% + 13.º/14.º), 6 desde mês 1', months, capexCovilha, fixedNonStaff, cogs, staffEmpFn),
+            calc('custo-empresa-rampa', 'Custo empresa + rampa (só fundadores nos 3 primeiros meses)', months, capexCovilha, fixedNonStaff, cogs, staffRampFn),
+            calc('alt-cafe-rampa', 'Apenas Café & Leitura + rampa (CapEx 50.240 €)', altMonths.length ? altMonths : months, capexAlt, fixedNonStaff, cogs, staffRampFn),
+        ];
+        financeData.scenarios = financeData.scenarios || {};
+        financeData.scenarios.assumptions = Object.assign({}, a, { ticketMedio: ticket, diasOperacaoMes: days, extrasMes: extras, extrasVarShare: evs, fixedNonStaff, insumosFixos: insumos, cogsPerConsumo: cogs, tsu, foundersOnlyMonths: rampMonths, staffNet, staffEmployer, foundersEmployer, capexCovilha, capexCafeOnly: capexAlt });
+        financeData.scenarios.default = financeData.scenarios.default || 'custo-empresa-rampa';
+        financeData.scenarios.list = list;
+        financeData.meta = financeData.meta || {};
+        financeData.meta.generatedAt = new Date().toISOString();
+        financeData.meta.source = 'editor.html';
+    }
+
+    function saveFinanceLocal() {
+        if (!financeData) return;
+        recalcFinanceScenarios();
+        try {
+            localStorage.setItem(FINANCE_STORAGE_KEY, JSON.stringify(financeData));
+            financeDirty = false;
+            showToast('✅ Financeiro guardado localmente. O site (index.html) vai usar esta versão neste browser.');
+        } catch (e) {
+            showToast('❌ Erro a guardar finance-data: ' + e.message, true);
+        }
+    }
+
+    async function syncFinanceToSheet(webAppUrl) {
+        if (!webAppUrl) throw new Error('URL do Apps Script (Google Sheet) não configurado.');
+        if (!financeData) throw new Error('finance-data.json não carregado.');
+        recalcFinanceScenarios();
+        const payload = { type: 'planb_finance_sync', sentAt: new Date().toISOString(), finance: financeData };
+        // Apps Script web apps work best with text/plain to avoid CORS preflight; also use no-cors tolerant mode.
+        const res = await fetch(webAppUrl, {
+            method: 'POST',
+            mode: 'cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+        });
+        const text = await res.text();
+        let json = null;
+        try { json = JSON.parse(text); } catch (e) { }
+        if (!res.ok) throw new Error((json && (json.error || json.message)) || text || ('HTTP ' + res.status));
+        return json || { ok: true, raw: text };
     }
 
     /* ======================================================================
@@ -663,6 +806,8 @@ ${specsTableRows}
 
         const siteDataContent = generateSiteDataFile(workingData);
         const markdownContent = generatePlanMarkdown(workingData);
+        if (financeData) recalcFinanceScenarios();
+        const financeContent = financeData ? (JSON.stringify(financeData, null, 2) + '\n') : null;
 
         const refData = await ghReq(`/git/ref/heads/${branch}`);
         const latestCommitSha = refData.object.sha;
@@ -670,17 +815,22 @@ ${specsTableRows}
         const commitData = await ghReq(`/git/commits/${latestCommitSha}`);
         const baseTreeSha = commitData.tree.sha;
 
-        const [blobSite, blobPlan] = await Promise.all([
+        const blobs = await Promise.all([
             ghReq('/git/blobs', 'POST', { content: siteDataContent, encoding: 'utf-8' }),
-            ghReq('/git/blobs', 'POST', { content: markdownContent, encoding: 'utf-8' })
+            ghReq('/git/blobs', 'POST', { content: markdownContent, encoding: 'utf-8' }),
+            financeContent ? ghReq('/git/blobs', 'POST', { content: financeContent, encoding: 'utf-8' }) : Promise.resolve(null)
         ]);
+        const [blobSite, blobPlan, blobFinance] = blobs;
+
+        const tree = [
+            { path: 'site-data.js', mode: '100644', type: 'blob', sha: blobSite.sha },
+            { path: 'PLANO_CYBERCAFE.md', mode: '100644', type: 'blob', sha: blobPlan.sha }
+        ];
+        if (blobFinance) tree.push({ path: 'finance-data.json', mode: '100644', type: 'blob', sha: blobFinance.sha });
 
         const newTree = await ghReq('/git/trees', 'POST', {
             base_tree: baseTreeSha,
-            tree: [
-                { path: 'site-data.js', mode: '100644', type: 'blob', sha: blobSite.sha },
-                { path: 'PLANO_CYBERCAFE.md', mode: '100644', type: 'blob', sha: blobPlan.sha }
-            ]
+            tree
         });
 
         const createdCommit = await ghReq('/git/commits', 'POST', {
@@ -693,7 +843,7 @@ ${specsTableRows}
             sha: createdCommit.sha
         });
 
-        return createdCommit.sha;
+        return { sha: createdCommit.sha, files: tree.map(t => t.path) };
     }
 
     /* ======================================================================
@@ -1697,134 +1847,173 @@ ${specsTableRows}
     }
 
     function renderBudgetTab(panel) {
-        const b = workingData.budget;
-        const totalCapex = (b.capexRows || []).reduce((s, r) => s + (Number(r.value) || 0), 0);
+        if (!financeData) {
+            panel.innerHTML = `
+                <div class="panel-header"><div>
+                    <h2>💶 Orçamento &amp; Financeiro</h2>
+                    <p>A carregar <code>finance-data.json</code>…</p>
+                </div></div>
+                <div class="ed-card-block"><p style="color:var(--crema-muted);">Se isto não desaparecer, abre o editor via <code>python3 -m http.server</code> (não por <code>file://</code>) para permitir ler o JSON.</p></div>`;
+            loadFinanceData().then(() => { if (activeTab === 'budget') renderBudgetTab(panel); });
+            return;
+        }
+
+        recalcFinanceScenarios();
+        const a = financeData.scenarios.assumptions || {};
+        const lots = (financeData.capex && financeData.capex.lots) || [];
+        const cont = (financeData.capex && financeData.capex.contingency) || { covilha: 0, porto: 0, notes: '' };
+        const opex = ((financeData.opex && financeData.opex.blocks && financeData.opex.blocks[0] && financeData.opex.blocks[0].lines) || []);
+        const base = (financeData.scenarios.list || []).find(x => x.id === (financeData.scenarios.default || 'custo-empresa-rampa')) || (financeData.scenarios.list || [])[0] || {};
+        const totalCovilha = round2(lots.reduce((sum, l) => sum + num(l.covilha), 0) + num(cont.covilha));
 
         panel.innerHTML = `
             <div class="panel-header">
                 <div>
-                    <h2>💶 Orçamento CapEx &amp; OpEx (#orcamento)</h2>
-                    <p>Altera os indicadores financeiros, rubricas de investimento (totais e percentagens recalculam automaticamente) e custos mensais.</p>
+                    <h2>💶 Orçamento &amp; Financeiro (#orcamento)</h2>
+                    <p>Fonte real do site: <code>finance-data.json</code>. Guardar = pré-visualização local; <strong>Publicar</strong> = commit no GitHub + sincroniza a Google Sheet (se o Web App estiver configurado).</p>
                 </div>
+                <button type="button" id="btn-save-finance" class="ed-btn ed-btn-green">💾 Guardar financeiro (local)</button>
             </div>
+
+            <div class="ed-card-block" style="border-color:rgba(224,139,62,.35);">
+                <h4 style="color:var(--amber-bright); margin-bottom:0.35rem;">Resultado (calculado) — cenário base: ${esc(base.label || 'rampa')}</h4>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.6rem;font-size:.78rem;color:var(--crema-muted);">
+                    <div><span style="color:var(--amber-glow)">CapEx</span><br><strong style="color:var(--crema-foam)">${formatEuroInt(base.capex || totalCovilha)}</strong></div>
+                    <div><span style="color:var(--amber-glow)">OpEx/mês (estab.)</span><br><strong style="color:var(--crema-foam)">${formatEuroInt(Math.round(base.opexRunRate || 0))}</strong></div>
+                    <div><span style="color:var(--amber-glow)">Break-even</span><br><strong style="color:var(--crema-foam)">${base.breakEvenConsumosDay ? Math.round(base.breakEvenConsumosDay) + ' /dia' : '—'}</strong></div>
+                    <div><span style="color:var(--amber-glow)">Payback</span><br><strong style="color:var(--crema-foam)">${base.paybackMonth ? base.paybackMonth + ' meses' : (base.paybackMonthExtended ? '~' + base.paybackMonthExtended + ' meses' : '—')}</strong></div>
+                    <div><span style="color:var(--amber-glow)">Margem ano 1</span><br><strong style="color:var(--crema-foam)">${formatEuroInt(Math.round(base.marginYear1 || 0))}</strong></div>
+                    <div><span style="color:var(--amber-glow)">Caixa fim ano 1</span><br><strong style="color:var(--crema-foam)">${formatEuroInt(Math.round(base.endCumulative || 0))}</strong></div>
+                </div>
+                <p style="margin-top:.6rem;font-size:.7rem;color:var(--text-muted);">Cálculo automático (JS) = mesmo modelo do <code>build_finance_data.py</code>. O cenário mostrado no site pode ser trocado pelo visitante; aqui defines os pressupostos.</p>
+            </div>
+
             <div class="ed-card-block">
-                <h4 style="color:var(--amber-bright); margin-bottom:0.85rem;">Indicadores KPI no Topo (Total calculado: ${formatEuroInt(totalCapex)})</h4>
-                <div class="ed-grid-2">
-                    <div class="ed-field">
-                        <label>Investimento Total (KPI):</label>
-                        <input type="text" class="ed-input" data-kpi="capexTotal" value="${esc(b.kpis.capexTotal)}">
-                    </div>
-                    <div class="ed-field">
-                        <label>Custo Operacional / Mês:</label>
-                        <input type="text" class="ed-input" data-kpi="opexMonth" value="${esc(b.kpis.opexMonth)}">
-                    </div>
-                    <div class="ed-field">
-                        <label>Faturação Estimada / Mês:</label>
-                        <input type="text" class="ed-input" data-kpi="revenueMonth" value="${esc(b.kpis.revenueMonth)}">
-                    </div>
-                    <div class="ed-field">
-                        <label>Payback Period:</label>
-                        <input type="text" class="ed-input" data-kpi="payback" value="${esc(b.kpis.payback)}">
-                    </div>
+                <h4 style="color:var(--amber-bright); margin-bottom:0.85rem;">Pressupostos (alimentam os cenários)</h4>
+                <div class="ed-grid-3">
+                    <div class="ed-field"><label>Ticket médio (€):</label><input type="number" step="0.1" class="ed-input" data-fa="ticketMedio" value="${esc(a.ticketMedio)}"></div>
+                    <div class="ed-field"><label>Dias operação / mês:</label><input type="number" class="ed-input" data-fa="diasOperacaoMes" value="${esc(a.diasOperacaoMes)}"></div>
+                    <div class="ed-field"><label>Consumos / dia (média):</label><input type="number" step="0.1" class="ed-input" data-fa="consumosDia" value="${esc((financeData.model?.premises||[]).find(p=>/Consumos \/ Dia/.test(p.label))?.value ?? '')}"></div>
+                    <div class="ed-field"><label>Receitas extras / mês (€):</label><input type="number" class="ed-input" data-fa="extrasMes" value="${esc(a.extrasMes)}"></div>
+                    <div class="ed-field"><label>COGS / consumo (€):</label><input type="number" step="0.01" class="ed-input" data-fa="cogsPerConsumo" value="${esc(a.cogsPerConsumo)}"></div>
+                    <div class="ed-field"><label>Fixo não-pessoal / mês (€):</label><input type="number" class="ed-input" data-fa="fixedNonStaff" value="${esc(a.fixedNonStaff)}"></div>
+                    <div class="ed-field"><label>Insumos (fixo, modelo sheet) (€):</label><input type="number" class="ed-input" data-fa="insumosFixos" value="${esc(a.insumosFixos)}"></div>
+                    <div class="ed-field"><label>Equipa — custo empresa / mês (€):</label><input type="number" class="ed-input" data-fa="staffEmployer" value="${esc(a.staffEmployer)}"></div>
+                    <div class="ed-field"><label>Fundadores — custo empresa / mês (€):</label><input type="number" class="ed-input" data-fa="foundersEmployer" value="${esc(a.foundersEmployer)}"></div>
+                    <div class="ed-field"><label>Equipa — líquido (sheet) / mês (€):</label><input type="number" class="ed-input" data-fa="staffNet" value="${esc(a.staffNet)}"></div>
+                    <div class="ed-field"><label>Meses só com fundadores:</label><input type="number" class="ed-input" data-fa="foundersOnlyMonths" value="${esc(a.foundersOnlyMonths ?? 3)}"></div>
+                    <div class="ed-field"><label>TSU entidade (%):</label><input type="number" step="0.25" class="ed-input" data-fa="tsuPct" value="${esc((((a.tsu ?? 0.2375)*100)).toFixed(2))}"></div>
                 </div>
             </div>
+
             <div class="ed-card-block">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem;">
-                    <h4 style="color:var(--amber-bright);">Lotes do CapEx</h4>
-                    <button type="button" id="btn-add-capex" class="ed-btn ed-btn-outline ed-btn-sm">+ Adicionar Lote</button>
+                    <h4 style="color:var(--amber-bright);">CapEx — lotes (Covilhã / Porto-Lisboa)</h4>
+                    <span style="font-size:.72rem;color:var(--crema-muted);">Total Covilhã: <strong style="color:var(--crema-foam)">${formatEuroInt(totalCovilha)}</strong></span>
                 </div>
-                ${(b.capexRows || []).map((r, idx) => `
+                ${lots.map((l, idx) => `
                     <div style="border-bottom:1px dashed var(--border-brown-dim); padding-bottom:0.75rem; margin-bottom:0.75rem;">
                         <div class="ed-grid-3">
-                            <div class="ed-field">
-                                <label>Categoria:</label>
-                                <input type="text" class="ed-input" data-capex-idx="${idx}" data-capex-field="category" value="${esc(r.category)}">
-                            </div>
-                            <div class="ed-field">
-                                <label>Valor (€ numérico):</label>
-                                <input type="number" class="ed-input" data-capex-idx="${idx}" data-capex-field="value" value="${Number(r.value) || 0}">
-                            </div>
-                            <div class="ed-field" style="justify-content:flex-end;">
-                                <button type="button" class="ed-btn ed-btn-danger ed-btn-sm" data-del-capex="${idx}">🗑️ Remover</button>
-                            </div>
+                            <div class="ed-field"><label>Lote:</label><input type="text" class="ed-input" data-capex-i="${idx}" data-capex-f="name" value="${esc(l.name)}"></div>
+                            <div class="ed-field"><label>Covilhã (€):</label><input type="number" class="ed-input" data-capex-i="${idx}" data-capex-f="covilha" value="${Number(l.covilha)||0}"></div>
+                            <div class="ed-field"><label>Porto/Lisboa (€):</label><input type="number" class="ed-input" data-capex-i="${idx}" data-capex-f="porto" value="${Number(l.porto)||0}"></div>
                         </div>
-                        <div class="ed-field">
-                            <label>Especificações:</label>
-                            <textarea class="ed-textarea" data-capex-idx="${idx}" data-capex-field="specs">${esc(r.specs)}</textarea>
-                        </div>
-                    </div>
-                `).join('')}
+                        <div class="ed-field"><label>Notas:</label><input type="text" class="ed-input" data-capex-i="${idx}" data-capex-f="notes" value="${esc(l.notes || '')}"></div>
+                    </div>`).join('')}
+                <div class="ed-grid-3">
+                    <div class="ed-field"><label>Contingência — nome:</label><input type="text" class="ed-input" id="cont-name" value="${esc(cont.name || 'Fundo de Contingência / Reserva (8%)')}"></div>
+                    <div class="ed-field"><label>Contingência Covilhã (€):</label><input type="number" class="ed-input" id="cont-covilha" value="${Number(cont.covilha)||0}"></div>
+                    <div class="ed-field"><label>Contingência Porto/Lisboa (€):</label><input type="number" class="ed-input" id="cont-porto" value="${Number(cont.porto)||0}"></div>
+                </div>
             </div>
+
             <div class="ed-card-block">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem;">
-                    <h4 style="color:var(--amber-bright);">Linhas de OpEx Mensal</h4>
-                    <button type="button" id="btn-add-opex" class="ed-btn ed-btn-outline ed-btn-sm">+ Linha OpEx</button>
+                    <h4 style="color:var(--amber-bright);">OpEx — rubricas fixas (base, sem equipa)</h4>
+                    <button type="button" id="btn-add-opex2" class="ed-btn ed-btn-outline ed-btn-sm">+ Rubrica</button>
                 </div>
-                ${(b.opexLines || []).map((o, idx) => `
+                ${opex.map((o, idx) => `
                     <div class="ed-subrow">
-                        <input type="text" class="ed-input" data-opex-idx="${idx}" data-opex-field="label" value="${esc(o.label)}">
-                        <input type="text" class="ed-input" data-opex-idx="${idx}" data-opex-field="value" value="${esc(o.value)}">
-                        <button type="button" class="ed-btn ed-btn-danger ed-btn-sm" data-del-opex="${idx}">✕</button>
-                    </div>
-                `).join('')}
+                        <input type="text" class="ed-input" data-opex2-i="${idx}" data-opex2-f="label" value="${esc(o.label)}">
+                        <input type="number" class="ed-input" data-opex2-i="${idx}" data-opex2-f="value" value="${Number(o.value)||0}">
+                        <button type="button" class="ed-btn ed-btn-danger ed-btn-sm" data-del-opex2="${idx}">🗑️</button>
+                    </div>`).join('')}
             </div>
         `;
 
-        panel.querySelectorAll('[data-kpi]').forEach(el => {
+        panel.querySelector('#btn-save-finance')?.addEventListener('click', saveFinanceLocal);
+
+        panel.querySelectorAll('[data-fa]').forEach(el => {
             el.addEventListener('input', () => {
-                b.kpis[el.getAttribute('data-kpi')] = el.value;
-                markDirty(true);
+                const k = el.getAttribute('data-fa');
+                const v = el.value;
+                financeData.scenarios.assumptions = financeData.scenarios.assumptions || {};
+                const A = financeData.scenarios.assumptions;
+                if (k === 'tsuPct') A.tsu = (Number(v) || 0) / 100;
+                else if (k === 'consumosDia') {
+                    const prem = (financeData.model && financeData.model.premises || []).find(p => /Consumos \/ Dia/.test(p.label));
+                    if (prem) { prem.value = Number(v) || 0; prem.raw = String(v); }
+                } else {
+                    A[k] = (k === 'foundersOnlyMonths') ? (parseInt(v, 10) || 0) : (Number(v) || 0);
+                }
+                financeData.scenarios.assumptions.capexCovilha = round2(lots.reduce((sum, l) => sum + num(l.covilha), 0) + num((financeData.capex.contingency||{}).covilha));
+                financeDirty = true; markDirty(true);
+                recalcFinanceScenarios();
+                clearTimeout(panel._finTimer);
+                panel._finTimer = setTimeout(() => {
+                    if (activeTab !== 'budget') return;
+                    const focused = document.activeElement;
+                    const key = focused && focused.getAttribute('data-fa');
+                    const pos = focused && focused.selectionStart;
+                    renderBudgetTab(panel);
+                    const next = key ? panel.querySelector(`[data-fa="${key}"]`) : null;
+                    if (next) { next.focus(); if (pos != null) try { next.selectionStart = next.selectionEnd = pos; } catch(e) {} }
+                }, 700);
             });
         });
 
-        panel.querySelectorAll('[data-capex-field]').forEach(el => {
+        panel.querySelectorAll('[data-capex-f]').forEach(el => {
             el.addEventListener('input', () => {
-                const i = Number(el.getAttribute('data-capex-idx'));
-                const f = el.getAttribute('data-capex-field');
-                b.capexRows[i][f] = f === 'value' ? Number(el.value) || 0 : el.value;
-                const newTotal = b.capexRows.reduce((s, r) => s + (Number(r.value) || 0), 0);
-                b.kpis.capexTotal = formatEuroInt(newTotal);
-                markDirty(true);
+                const i = Number(el.getAttribute('data-capex-i'));
+                const f = el.getAttribute('data-capex-f');
+                lots[i][f] = (f === 'covilha' || f === 'porto') ? (Number(el.value) || 0) : el.value;
+                financeData.capex.total = financeData.capex.total || {};
+                financeData.capex.total.covilha = round2(lots.reduce((sum, l) => sum + num(l.covilha), 0) + num((financeData.capex.contingency||{}).covilha));
+                financeData.capex.total.porto = round2(lots.reduce((sum, l) => sum + num(l.porto), 0) + num((financeData.capex.contingency||{}).porto));
+                financeData.scenarios.assumptions.capexCovilha = financeData.capex.total.covilha;
+                financeDirty = true; markDirty(true); recalcFinanceScenarios();
             });
         });
 
-        panel.querySelectorAll('[data-del-capex]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                b.capexRows.splice(Number(btn.getAttribute('data-del-capex')), 1);
-                markDirty(true);
-                renderPanel();
-            });
-        });
+        const syncCont = () => {
+            financeData.capex.contingency = financeData.capex.contingency || {};
+            financeData.capex.contingency.name = panel.querySelector('#cont-name').value;
+            financeData.capex.contingency.covilha = Number(panel.querySelector('#cont-covilha').value) || 0;
+            financeData.capex.contingency.porto = Number(panel.querySelector('#cont-porto').value) || 0;
+            financeData.capex.total = financeData.capex.total || {};
+            financeData.capex.total.covilha = round2(lots.reduce((sum, l) => sum + num(l.covilha), 0) + num(financeData.capex.contingency.covilha));
+            financeData.capex.total.porto = round2(lots.reduce((sum, l) => sum + num(l.porto), 0) + num(financeData.capex.contingency.porto));
+            financeData.scenarios.assumptions.capexCovilha = financeData.capex.total.covilha;
+            financeDirty = true; markDirty(true); recalcFinanceScenarios();
+        };
+        panel.querySelector('#cont-name')?.addEventListener('input', syncCont);
+        panel.querySelector('#cont-covilha')?.addEventListener('input', syncCont);
+        panel.querySelector('#cont-porto')?.addEventListener('input', syncCont);
 
-        document.getElementById('btn-add-capex')?.addEventListener('click', () => {
-            b.capexRows.push({
-                id: 'cap_' + Date.now(),
-                category: `${b.capexRows.length + 1}. Nova Rubrica`,
-                specs: 'Descrição detalhada da rubrica.',
-                value: 2500
-            });
-            markDirty(true);
-            renderPanel();
-        });
-
-        panel.querySelectorAll('[data-opex-field]').forEach(el => {
+        panel.querySelectorAll('[data-opex2-f]').forEach(el => {
             el.addEventListener('input', () => {
-                const i = Number(el.getAttribute('data-opex-idx'));
-                b.opexLines[i][el.getAttribute('data-opex-field')] = el.value;
-                markDirty(true);
+                const i = Number(el.getAttribute('data-opex2-i'));
+                const f = el.getAttribute('data-opex2-f');
+                opex[i][f] = (f === 'value') ? (Number(el.value) || 0) : el.value;
+                financeDirty = true; markDirty(true);
             });
         });
-        panel.querySelectorAll('[data-del-opex]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                b.opexLines.splice(Number(btn.getAttribute('data-del-opex')), 1);
-                markDirty(true);
-                renderPanel();
-            });
+        panel.querySelectorAll('[data-del-opex2]').forEach(btn => {
+            btn.addEventListener('click', () => { opex.splice(Number(btn.getAttribute('data-del-opex2')), 1); financeDirty = true; markDirty(true); renderBudgetTab(panel); });
         });
-        document.getElementById('btn-add-opex')?.addEventListener('click', () => {
-            b.opexLines.push({ label: 'Novo custo:', value: '€ 250 / mês' });
-            markDirty(true);
-            renderPanel();
+        panel.querySelector('#btn-add-opex2')?.addEventListener('click', () => {
+            opex.push({ label: 'Nova rubrica:', value: 0 });
+            financeDirty = true; markDirty(true); renderBudgetTab(panel);
         });
     }
 
@@ -1931,6 +2120,7 @@ ${specsTableRows}
 
     function renderPublishTab(panel) {
         const savedToken = localStorage.getItem(GH_TOKEN_KEY) || '';
+        const savedSheetUrl = localStorage.getItem(SHEET_URL_KEY) || '';
         const owner = (workingData.meta && workingData.meta.githubOwner) || 'RKRomao';
         const repo = (workingData.meta && workingData.meta.githubRepo) || 'PlanB';
         const branch = (workingData.meta && workingData.meta.githubBranch) || 'main';
@@ -1946,7 +2136,7 @@ ${specsTableRows}
             <div class="ed-card-block">
                 <h4 style="color:var(--amber-bright); margin-bottom:0.6rem;">1. Publicação Direta no GitHub Pages (${esc(owner)}/${esc(repo)} · branch ${esc(branch)})</h4>
                 <div class="ed-hint-box">
-                    Como o site é alojado no GitHub Pages, podes publicar diretamente a partir desta página usando um <strong>GitHub Personal Access Token</strong> (com permissão <code>Contents: Read &amp; Write</code> no repositório <code>${esc(owner)}/${esc(repo)}</code>). O token fica guardado apenas no teu browser. Ao clicar em Publicar, o editor faz um único commit com <code>site-data.js</code> e <code>PLANO_CYBERCAFE.md</code>, disparando o deploy automático do site!
+                    Como o site é alojado no GitHub Pages, podes publicar diretamente a partir desta página usando um <strong>GitHub Personal Access Token</strong> (com permissão <code>Contents: Read &amp; Write</code> no repositório <code>${esc(owner)}/${esc(repo)}</code>). O token fica guardado apenas no teu browser. Ao clicar em Publicar, o editor faz um único commit com <code>site-data.js</code>, <code>PLANO_CYBERCAFE.md</code> e <code>finance-data.json</code>, disparando o deploy automático do site.
                 </div>
                 <div class="ed-grid-3">
                     <div class="ed-field">
@@ -1968,13 +2158,29 @@ ${specsTableRows}
                 </div>
                 <div class="ed-field">
                     <label>Mensagem do Commit:</label>
-                    <input type="text" class="ed-input" id="gh-commit-msg" value="cms: atualiza conteúdo do site e PLANO_CYBERCAFE.md">
+                    <input type="text" class="ed-input" id="gh-commit-msg" value="cms: atualiza site + financeiro">
                 </div>
                 <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.5rem;">
-                    <button type="button" id="btn-publish-github" class="ed-btn">🚀 Publicar Site + Documentação no GitHub</button>
+                    <button type="button" id="btn-publish-github" class="ed-btn">🚀 Publicar Site + Financeiro (GitHub)</button>
                     <button type="button" id="btn-clear-token" class="ed-btn ed-btn-outline">🧹 Limpar Token do Browser</button>
                 </div>
                 <div id="gh-publish-status" style="margin-top:0.8rem; font-size:0.78rem; color:var(--crema-muted);"></div>
+            </div>
+
+            <div class="ed-card-block">
+                <h4 style="color:var(--amber-bright); margin-bottom:0.6rem;">1b. Sincronizar com a Google Sheet (Apps Script)</h4>
+                <div class="ed-hint-box">
+                    Para a Sheet ser atualizada quando editas aqui: cola o ficheiro <code>scripts/planb_sheet_sync.gs</code> na tua Google Sheet (Extensões → Apps Script), faz <strong>Implementar → Nova implementação → Aplicação Web</strong> (Executar como: eu, Quem tem acesso: qualquer pessoa) e cola aqui o URL <code>.../exec</code>. O editor envia o <code>finance-data.json</code> para esse Web App ao publicar.
+                </div>
+                <div class="ed-field">
+                    <label>URL do Web App (Google Apps Script):</label>
+                    <input type="url" class="ed-input" id="sheet-webapp-url" value="${esc(savedSheetUrl)}" placeholder="https://script.google.com/macros/s/.../exec">
+                </div>
+                <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.5rem;">
+                    <button type="button" id="btn-sync-sheet" class="ed-btn ed-btn-outline">🔄 Sincronizar só a Google Sheet</button>
+                    <button type="button" id="btn-save-sheeturl" class="ed-btn ed-btn-outline">💾 Guardar URL</button>
+                </div>
+                <div id="sheet-sync-status" style="margin-top:0.8rem; font-size:0.78rem; color:var(--crema-muted);"></div>
             </div>
 
             <div class="ed-card-block">
@@ -1984,6 +2190,7 @@ ${specsTableRows}
                 </p>
                 <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
                     <button type="button" id="btn-dl-sitedata" class="ed-btn ed-btn-green">⬇️ Descarregar site-data.js</button>
+                    <button type="button" id="btn-dl-finance" class="ed-btn ed-btn-green">⬇️ Descarregar finance-data.json</button>
                     <button type="button" id="btn-dl-planmd2" class="ed-btn ed-btn-green">⬇️ Descarregar PLANO_CYBERCAFE.md</button>
                     <button type="button" id="btn-reset-override" class="ed-btn ed-btn-danger">↺ Repor Dados Originais do Repositório</button>
                 </div>
@@ -2024,23 +2231,71 @@ ${specsTableRows}
             showToast('🧹 Token removido deste browser.');
         });
 
+        document.getElementById('btn-save-sheeturl')?.addEventListener('click', () => {
+            const url = document.getElementById('sheet-webapp-url').value.trim();
+            localStorage.setItem(SHEET_URL_KEY, url);
+            showToast(url ? '💾 URL do Apps Script guardado neste browser.' : '💾 URL limpo.');
+        });
+
+        document.getElementById('btn-sync-sheet')?.addEventListener('click', async () => {
+            const url = document.getElementById('sheet-webapp-url').value.trim();
+            const statusEl = document.getElementById('sheet-sync-status');
+            if (!url) { showToast('⚠️ Cola primeiro o URL do Web App (Apps Script).', true); return; }
+            localStorage.setItem(SHEET_URL_KEY, url);
+            statusEl.style.color = 'var(--amber-bright)';
+            statusEl.textContent = '⏳ A sincronizar finance-data.json com a Google Sheet...';
+            try {
+                if (!financeData) await loadFinanceData();
+                const out = await syncFinanceToSheet(url);
+                statusEl.style.color = '#6ee7b7';
+                statusEl.innerHTML = `✅ Google Sheet atualizada. <code>${esc(String((out && (out.updated || out.message)) || 'ok'))}</code>`;
+                showToast('🔄 Google Sheet sincronizada!');
+            } catch (err) {
+                statusEl.style.color = '#f87171';
+                statusEl.textContent = `❌ Falha na sincronização: ${err.message}`;
+                showToast('❌ Erro a sincronizar a Sheet.', true);
+            }
+        });
+
         document.getElementById('btn-publish-github')?.addEventListener('click', async () => {
             const token = document.getElementById('gh-token-input').value.trim();
             const msg = document.getElementById('gh-commit-msg').value.trim();
+            const sheetUrl = (document.getElementById('sheet-webapp-url')?.value || '').trim();
             const statusEl = document.getElementById('gh-publish-status');
+            const sheetStatus = document.getElementById('sheet-sync-status');
             if (!token) {
                 showToast('⚠️ Insere o teu GitHub Personal Access Token primeiro.', true);
                 return;
             }
             localStorage.setItem(GH_TOKEN_KEY, token);
+            if (sheetUrl) localStorage.setItem(SHEET_URL_KEY, sheetUrl);
             statusEl.style.color = 'var(--amber-bright)';
-            statusEl.textContent = '⏳ A criar commit atómico (site-data.js + PLANO_CYBERCAFE.md)...';
+            statusEl.textContent = '⏳ A criar commit atómico (site-data.js + PLANO_CYBERCAFE.md + finance-data.json)...';
             try {
-                const sha = await publishToGitHub(token, msg);
+                const result = await publishToGitHub(token, msg);
                 saveLocalPreview();
+                if (financeData) { localStorage.setItem(FINANCE_STORAGE_KEY, JSON.stringify(financeData)); financeDirty = false; }
                 statusEl.style.color = '#6ee7b7';
-                statusEl.innerHTML = `✅ Publicado com sucesso! Commit <code>${sha.slice(0, 7)}</code> enviado para <code>${esc(workingData.meta.githubBranch)}</code>. O GitHub Actions vai atualizar o Pages em ~1 minuto.`;
-                showToast('🚀 Publicado no GitHub Pages com sucesso!');
+                statusEl.innerHTML = `✅ Publicado! Commit <code>${esc(result.sha.slice(0, 7))}</code> em <code>${esc(workingData.meta.githubBranch)}</code>. Ficheiros: ${result.files.map(f=>`<code>${esc(f)}</code>`).join(', ')}. O GitHub Pages atualiza em ~1 min.`;
+                showToast('🚀 Publicado no GitHub Pages!');
+
+                if (sheetUrl) {
+                    sheetStatus.style.color = 'var(--amber-bright)';
+                    sheetStatus.textContent = '⏳ A sincronizar a Google Sheet...';
+                    try {
+                        const out = await syncFinanceToSheet(sheetUrl);
+                        sheetStatus.style.color = '#6ee7b7';
+                        sheetStatus.innerHTML = `✅ Google Sheet atualizada. <code>${esc(String((out && (out.updated || out.message)) || 'ok'))}</code>`;
+                        showToast('🔄 Site publicado + Google Sheet atualizada!');
+                    } catch (sheetErr) {
+                        sheetStatus.style.color = '#f87171';
+                        sheetStatus.textContent = `⚠️ Site publicado, mas falhou a sincronização da Sheet: ${sheetErr.message}`;
+                        showToast('⚠️ Site publicado, mas a Sheet não sincronizou.', true);
+                    }
+                } else if (sheetStatus) {
+                    sheetStatus.style.color = 'var(--crema-muted)';
+                    sheetStatus.textContent = 'ℹ️ Sheet não sincronizada (URL do Apps Script não configurado). O site/finance-data.json já foi publicado.';
+                }
             } catch (err) {
                 statusEl.style.color = '#f87171';
                 statusEl.textContent = `❌ Falha ao publicar: ${err.message}`;
@@ -2058,11 +2313,22 @@ ${specsTableRows}
             showToast('⬇️ Ficheiro PLANO_CYBERCAFE.md descarregado!');
         });
 
+        document.getElementById('btn-dl-finance')?.addEventListener('click', async () => {
+            if (!financeData) await loadFinanceData();
+            if (!financeData) { showToast('finance-data.json não carregado.', true); return; }
+            recalcFinanceScenarios();
+            downloadFile('finance-data.json', JSON.stringify(financeData, null, 2) + '\n', 'application/json;charset=utf-8');
+            showToast('⬇️ finance-data.json descarregado.');
+        });
+
         document.getElementById('btn-reset-override')?.addEventListener('click', () => {
-            if (confirm('Descartar todas as alterações locais não publicadas e voltar aos dados originais de site-data.js?')) {
+            if (confirm('Descartar todas as alterações locais não publicadas e voltar aos dados originais (site + financeiro)?')) {
                 localStorage.removeItem(CMS_STORAGE_KEY);
+                localStorage.removeItem(FINANCE_STORAGE_KEY);
+                financeData = null;
                 loadInitialData();
                 markDirty(false);
+                financeDirty = false;
                 updateCounts();
                 renderPanel();
                 showToast('↺ Dados originais restaurados.');

@@ -4141,3 +4141,36 @@ body.bastidores-page .btn-voucher-action.btn-go-bunker:hover {
     border-color: #dc2626;
     box-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
 }
+/* ------------------------------------------------------------------ scenario switcher */
+.scenario-bar{
+    display:flex; justify-content:space-between; align-items:flex-end; gap:1rem;
+    margin:0 0 .75rem; padding:.75rem 0; border-bottom:1px solid var(--border-brown-dim); flex-wrap:wrap;
+}
+.scenario-bar-left{display:flex; align-items:center; gap:.75rem; flex-wrap:wrap;}
+.scenario-bar-label{font-size:.68rem; color:var(--text-muted); letter-spacing:1px; white-space:nowrap;}
+.scenario-pills{display:flex; gap:.5rem; flex-wrap:wrap;}
+.scenario-pill{
+    background:transparent; color:var(--text-muted); border:1px solid var(--border-brown-dim);
+    padding:.35rem .75rem; font-family:var(--font-mono); font-size:.68rem; letter-spacing:.5px;
+    border-radius:2px; cursor:pointer; transition:all .18s ease;
+}
+.scenario-pill:hover{color:var(--crema-foam); border-color:var(--amber-glow);}
+.scenario-pill.is-active{
+    color:var(--amber-bright); border-color:var(--amber-glow);
+    background:rgba(224,139,62,.08); box-shadow:0 0 10px rgba(224,139,62,.12);
+}
+.scenario-assumption{font-size:.66rem; color:var(--text-muted); font-style:italic;}
+.scenario-note{
+    margin:0 0 1rem; padding:.7rem .9rem; font-size:.74rem; line-height:1.7; color:#c4b59e;
+    background:rgba(20,14,10,.65); border:1px solid var(--border-brown-dim); border-left:3px solid var(--amber-glow);
+    border-radius:2px;
+}
+.opex-note{
+    margin-top:1rem; padding-top:.85rem; border-top:1px dashed var(--border-brown-dim);
+    font-size:.7rem; line-height:1.75; color:var(--text-muted);
+}
+.opex-note strong{color:var(--crema-foam);}
+@media (max-width: 700px){
+    .scenario-bar{flex-direction:column; align-items:flex-start;}
+    .scenario-pill{font-size:.64rem; padding:.35rem .55rem;}
+}

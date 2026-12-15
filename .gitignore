@@ -1,0 +1,21 @@
+# Ficheiros locais com dados financeiros sensíveis
+data/*.xlsx
+data/*.xls
+data/*.csv
+data/dump/
+data/dump.json
+!data/README.md
+!data/.gitkeep
+
+# Chaves / segredos
+.secrets/
+*.key.json
+service-account*.json
+
+# Python
+__pycache__/
+*.pyc
+
+# Sistema
+.DS_Store
+Thumbs.db
