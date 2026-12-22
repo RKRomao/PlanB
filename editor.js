@@ -843,6 +843,15 @@ ${specsTableRows}
             sha: createdCommit.sha
         });
 
+        // best-effort: dispara o workflow de sync (não falha a publicação se isto falhar)
+        try {
+            await fetch(`https://api.github.com/repos/${owner}/${repo}/dispatches`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ event_type: 'planb-editor-publish', client_payload: { branch, sha: createdCommit.sha, source: 'editor' } })
+            });
+        } catch (e) { console.warn('dispatch falhou (não crítico):', e); }
+
         return { sha: createdCommit.sha, files: tree.map(t => t.path) };
     }
 

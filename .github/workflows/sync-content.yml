@@ -1,0 +1,84 @@
+name: Sync content from editor
+
+on:
+  # Disparado pelo editor (editor.html) após publicar
+  repository_dispatch:
+    types: [planb-editor-publish]
+  # Permite correr manualmente
+  workflow_dispatch:
+  # Também corre quando o editor faz push de conteúdo
+  push:
+    branches: [main]
+    paths:
+      - 'site-data.js'
+      - 'finance-data.json'
+      - 'editor.js'
+      - 'editor.html'
+      - 'scripts/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-content
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Validate content files
+        run: |
+          set -e
+          echo "== validate JS syntax =="
+          node --check script.js
+          node --check editor.js
+          echo "== validate JSON =="
+          python3 -m json.tool finance-data.json > /tmp/finance-data.valid.json
+          mv /tmp/finance-data.valid.json finance-data.json
+          echo "== validate site-data.js loads =="
+          node -e "global.window={}; require('./site-data.js'); const d=window.PLANB_DEFAULT_DATA; if(!d||!d.meta) throw new Error('site-data.js inválido'); console.log('site-data.js OK, keys:', Object.keys(d).length);"
+
+      - name: Sync derived folders
+        run: |
+          set -e
+          mkdir -p data
+          # cópia pública do modelo financeiro na pasta data/ (útil para ferramentas/scripts)
+          cp finance-data.json data/finance-data.json
+          # garantir que o .gitignore não bloqueia o JSON público
+          if [ -f data/.gitkeep ]; then :; else touch data/.gitkeep; fi
+          echo "synced: data/finance-data.json"
+
+      - name: Rebuild finance-data.json from xlsx (only if xlsx present)
+        run: |
+          set -e
+          if [ -f data/expenses.xlsx ]; then
+            echo "xlsx encontrado, a regenerar finance-data.json..."
+            python3 scripts/build_finance_data.py
+            cp finance-data.json data/finance-data.json
+          else
+            echo "sem data/expenses.xlsx (normal no CI; ficheiro privado). A usar finance-data.json publicado."
+          fi
+
+      - name: Commit synced files (if changed)
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --staged --quiet; then
+            echo "Sem alterações para commit."
+            exit 0
+          fi
+          git commit -m "chore: sync content folders from editor publish"
+          git push origin main
